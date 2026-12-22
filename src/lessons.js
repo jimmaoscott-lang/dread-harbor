@@ -22,6 +22,8 @@ export const LESSONS = [
   { id: 'distillery', title: 'Supply chains', when: s => started(s, 'plantation'), done: s => started(s, 'distillery'), glow: '#b-distillery', tool: 'distillery', at: { x: -14, z: 17 }, text: 'A Distillery turns sugar into rum. Everything passes through the dock, so shorter walks mean more rum.', nag: 'Distillery next. Close to the dock is kinder to their feet.' },
   { id: 'tavern', title: 'The tavern', when: s => started(s, 'distillery'), done: s => started(s, 'tavern'), glow: '#b-tavern', tool: 'tavern', at: { x: 11, z: 5 }, text: 'A Tavern keeps spirits up. It also hears every rumor before I do, which stings.' },
   { id: 'policy', title: 'Selling and pouring', when: s => s.rumMade > 0, done: s => !!s.policy, glow: '#policy', text: 'Rum! Selling it pleases the Merchants and pays the bills. Pouring it pleases the Dockworkers. I have a preference.', nag: 'Sell, Half or Pour. You can change your mind whenever you like.' },
+  { id: 'grove', title: 'Something else to eat', when: s => s.time > 60 && s.plain > 150 && (s.mission === 2 || started(s, 'tavern')), done: s => started(s, 'banana'), max: 40, glow: '#b-banana', tool: 'banana', at: { x: 24, z: 22 }, text: 'Fish for breakfast, fish for supper. They have begun naming the bones. A Banana Grove would cheer everyone up. It likes low, warm ground.' },
+  { id: 'people', title: 'Homes, jobs and food', when: s => s.time > 120 && (s.homeless > 0 || s.jobless > 3), done: (s, u) => u.didPeople, max: 26, glow: '#pop', text: 'Some of them have no bed, or nothing to do, and they tell me about it. Click the people at the top to see who needs what.' },
   { id: 'folk', title: 'Factions', when: s => s.time > 20 && !!s.policy, done: (s, u) => u.didFolk, max: 24, glow: '#morale', text: 'Everyone here wants something different. Click Morale to see who is pleased with you, who is not, and what they want.' },
   { id: 'barracks', title: 'Barracks', when: s => s.stage === 3, done: s => started(s, 'barracks'), glow: '#b-barracks', tool: 'barracks', at: { x: 27, z: 17 }, text: 'We have rum and no guards, which is how one loses rum. A Barracks holds three squads of eight, and the first two come free.', nag: 'Barracks, Governor. Soldiers are quite useful in a war.' },
   { id: 'station', title: 'Stationing squads', when: s => s.squads.length > 0, done: s => s.squads.some(q => q.placed), glow: '#squads', text: "Click any soldier to pick up everyone of his kind, then click where they should stand. Otherwise they'll stand in the tavern.", nag: 'Click a soldier, then click the ground or a wall. Right-drag selects a mixed group.' },
@@ -32,7 +34,7 @@ export const LESSONS = [
   { id: 'powder', title: 'Gunpowder', when: s => started(s, 'cannon') && s.res.powder < 25, done: (s, u) => u.didPowder, max: 40, glow: '#buypowder', text: 'Cannons eat gunpowder. You can buy more with this button. The price depends on how the Smugglers feel about you.' },
   { id: 'watchtower', title: 'Watchtowers', when: s => started(s, 'cannon') || (s.phase === 'prep' && s.timer < 35), done: s => started(s, 'watchtower'), max: 45, glow: '#b-watchtower', text: 'A Watchtower sees trouble early, and carries the alarm bell to anyone near it. Where you put it is your business.' },
 ];
-const BASICS = ['pause', 'bell', 'speed', 'trade', 'folk', 'hire', 'fallback', 'powder', 'cannon'];
+const BASICS = ['pause', 'bell', 'speed', 'trade', 'grove', 'people', 'folk', 'hire', 'fallback', 'powder', 'cannon'];
 export class Barnaby {
   get all() { return [...LESSONS2, ...LESSONS]; }
   // mission 2 skips the first-day lessons, but still explains anything not yet used
@@ -45,7 +47,9 @@ export class Barnaby {
   update(dt, s, u) {
     if (this.bark && (this.bark.t -= dt) <= 0) this.bark = null;
     if (s.mission === 1 && s.phase === 'prep' && s.timer < 30) this.once('quiet', 'It seems awfully quiet over on the west side. Probably nothing. It is usually nothing. Once.', 8);
-    this.advise('food', 'The food is nearly gone. I mention it because people get creative.', 90, dt, s.res.food < 10 && s.time > 40);
+    this.advise('food', 'The food is nearly gone. I mention it because people get creative.', 90, dt, s.res.food + s.res.fruit < 10 && s.time > 40);
+    this.advise('homes', 'People are sleeping on the beach, Governor. One is in my chair. Build a Shack.', 150, dt, s.homeless > 2 && s.phase !== 'siege');
+    this.advise('jobs', 'Too many people with nothing to do. They are starting to have ideas. Give them work.', 200, dt, s.jobless > 5 && s.phase !== 'siege');
     this.advise('morale', 'They are muttering about you. Not the good kind of muttering.', 120, dt, s.morale < 28);
     this.advise('wages', 'The soldiers have not been paid. Nor have I, for six governors.', 120, dt, s.unpaid > 10);
     this.advise('timber', 'Short of timber? Click the dock. Smugglers sell anything.', 200, dt, s.res.timber < 6 && s.res.gold > 120 && s.phase !== 'siege');

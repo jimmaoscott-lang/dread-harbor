@@ -81,6 +81,14 @@ Spain sizes up what you bring: each cannon tower adds 3.5% to their crews, each 
 
 **Planned:** a new island each chapter, bringing along your best squad and some gold.
 
+## What people need
+Everyone's morale moves with these, on top of what each faction wants. The people count at the top shows homeless and idle numbers; clicking it explains all three.
+
+- **Homes:** 2.5 points off for each person sleeping outside, up to 20. People move in when there is a bed; up to 4 also come for open jobs and camp until there is one.
+- **Jobs:** 2 points off for each person out of work for 90 seconds, up to 12. Three spare hands are free, since idle people do the building.
+- **Food:** after 4 minutes of nothing but fish, morale slips by up to 10. A Banana Grove fixes it and adds 4. It grows best on low ground.
+- Homes and jobs do not count against you during an attack.
+
 ## Teaching prompts
 Barnaby, the last governor's nervous assistant, teaches Mission 1.
 - One short prompt at a time, when it is needed, with the relevant button or spot glowing
@@ -91,4 +99,4 @@ Barnaby, the last governor's nervous assistant, teaches Mission 1.
 - After Mission 1 he becomes an adviser
 
 ## Ideas for later
-- Cattle ranch and banana farm, with their own resource maps
+- Cattle ranch, with its own resource map

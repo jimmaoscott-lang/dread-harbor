@@ -219,6 +219,13 @@ export const MODELS = {
     k.frame(2.4, 1.7, 2, '#e9a35c', -3.4, .1, -2.6); k.roof(2.4, 2, 1.1, '#b98a4a', -3.4, 1.8, -2.6, .35, 3); k.win(-3.1, .8, -1.58); k.crate(-1.6, 0, -3.1); k.crate(-1.5, 0, -2.3, .6);
     return k;
   },
+  banana() {
+    const k = new Kit(); k.box(7.6, .16, 7.6, '#6d5a30', 0, -.06, 0);
+    for (const [x, z] of [[-3.8, -3.8], [3.8, -3.8], [-3.8, 3.8], [3.8, 3.8], [0, -3.8], [-3.8, 0], [3.8, 0]]) k.box(.2, 1, .2, '#6b4529', x, 0, z);
+    for (const s of [-1, 1]) k.box(.1, .12, 7.6, '#93683c', s * 3.8, .7, 0); k.box(7.6, .12, .1, '#93683c', 0, .7, -3.8);
+    k.frame(2, 1.5, 1.8, '#9fd0b8', -2.3, .1, 2.2); k.roof(2, 1.8, .9, '#b98a4a', -2.3, 1.6, 2.2, .35, 3); k.crate(-.5, 0, 2.6); k.crate(.3, 0, 2.9, .6); k.add(new THREE.SphereGeometry(.34, 7, 5).scale(1.2, .7, 1), '#f2cf3a', -.5, .95, 2.6);
+    return k;
+  },
   gate() {
     const g = new Kit();
     for (const s of [-1, 1]) { for (let c = -2; c < 6; c++) g.box(2, 1, 2.3, pick(st), s * 2, c, 0); g.box(2.4, .3, 2.7, '#8f8069', s * 2, 6, 0); g.win(s * 2, 4, 1.17, 0, .4, .9); g.lantern(s * 1.3, 3.1, 1.5, .2); g.add(new THREE.ConeGeometry(1.6, 2, 4), '#a5302f', s * 2, 7.3, 0, 0, .785); }
@@ -275,3 +282,10 @@ for (let i = 0; i < 3; i++) palm.add(new THREE.IcosahedronGeometry(.17, 0), '#5a
 export const tree = new Kit(); tree.cyl(.14, .24, 1.6, '#6b4a2e');
 for (const [x, y, z, r, c, det = 1] of [[0, 2.3, 0, 1.2, '#2f7d38'], [.8, 1.9, .3, .85, '#3d8f3c', 0], [-.7, 2, -.4, .9, '#27692f', 0], [.1, 3.1, -.1, .8, '#4a9c40']]) tree.add(new THREE.IcosahedronGeometry(r * (det ? 1 : 1.12), det), c, x, y, z);
 export const cane = new Kit(); for (let i = 0; i < 5; i++) cane.cyl(.05, .06, rr(1.4, 2), i % 2 ? '#a9c24c' : '#7fae3c', rr(-.25, .25), 0, rr(-.25, .25), 4, rr(-.15, .15), 0, rr(-.15, .15)); for (let i = 0; i < 6; i++) cane.box(.1, .05, 1.1, '#93c24a', 0, 1.3 + i * .1, 0, .6, i, 0);
+export const bananaTree = new Kit(); bananaTree.cyl(.12, .2, 1.7, '#8aa04a', 0, 0, 0, 6);
+for (let i = 0; i < 7; i++) {
+  const g = new THREE.PlaneGeometry(1.7, .62, 4, 2), a = g.attributes.position;
+  for (let j = 0; j < a.count; j++) { const u = a.getX(j) / 1.7 + .5, v = a.getY(j); a.setXYZ(j, u * 1.6, Math.sin(u * 2.4) * .7 - u * u * .7 - Math.abs(v) * .3, v * (Math.sin(Math.min(1, u + .15) * 2.8) + .1)); }
+  bananaTree.add(g, i % 2 ? '#7cc043' : '#5aa637', 0, 1.65, 0, 0, i * .9, 0, .08);
+}
+for (let i = 0; i < 6; i++) bananaTree.add(new THREE.ConeGeometry(.08, .36, 5), '#f7d23e', .3 + Math.cos(i * 1.05) * .13, 1.32 - (i % 2) * .16, .12 + Math.sin(i * 1.05) * .13, .3, 0, 2.8);

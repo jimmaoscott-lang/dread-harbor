@@ -5,6 +5,7 @@ export const DEFS = {
   dock: { name: 'Dock', w: 4, d: 4, hp: 99999, desc: 'Choose what to sell. Prices are better when the Merchants are happy.' },
   shack: { name: 'Shack', cat: 'town', w: 4, d: 4, hp: 170, gold: 20, timber: 20, time: 10, houses: 4, desc: 'Houses 4 villagers. New ones arrive when there is room.' },
   fishing: { name: 'Fishing Hut', cat: 'town', w: 6, d: 6, hp: 200, gold: 30, timber: 15, time: 12, workers: 3, desc: 'Catches food. Must be near the water; some waters hold more fish.' },
+  banana: { name: 'Banana Grove', cat: 'town', w: 8, d: 8, hp: 200, gold: 35, timber: 15, time: 12, workers: 3, desc: 'Grows something to eat that is not fish. Likes low, warm ground.' },
   lumber: { name: 'Lumber Camp', cat: 'town', w: 8, d: 6, hp: 220, gold: 20, timber: 10, time: 12, workers: 3, desc: 'Cuts timber. Must be near trees; the thicker the better.' },
   plantation: { name: 'Sugar Plantation', cat: 'town', w: 10, d: 8, hp: 240, gold: 60, timber: 20, time: 16, workers: 4, desc: 'Grows sugar. Needs rich soil, like the dark ground out west.' },
   goldmine: { name: 'Gold Mine', cat: 'town', mission: 2, w: 6, d: 6, hp: 380, gold: 140, timber: 40, time: 22, workers: 4, desc: 'Digs gold. Only works on a vein; the richest is up north, by the beach.' },
@@ -19,12 +20,13 @@ export const DEFS = {
 export const CANNON_DISCOUNT = 140;          // gold saved when you own a captured cannon
 export const PRODUCE = {
   fishing: { res: 'food', n: 4, t: 9 },
+  banana: { res: 'fruit', n: 4, t: 10 },
   lumber: { res: 'timber', n: 7, t: 10 },
   plantation: { res: 'sugar', n: 3, t: 12 },
   goldmine: { res: 'gold', n: 16, t: 12 }, // a rich vein fills bigger loads
 };
 export const DISTILL = { n: 3, t: 9 };
-export const START = { gold: 500, timber: 90, food: 40, sugar: 0, rum: 0, powder: 8, cannons: 0 };
+export const START = { gold: 500, timber: 90, food: 40, fruit: 0, sugar: 0, rum: 0, powder: 8, cannons: 0 };
 export const RUM_PRICE = 9, EAT_PER_MIN = 1, WAGE_PER_MIN = 8, STIPEND_PER_MIN = 12;
 export const UNITS = {
   musketeer: { name: 'Musketeers', hp: 55, range: 17, dmg: 26, reload: 3.1, melee: 7, mrate: 1.1, speed: 3.9, size: 8 },
@@ -35,7 +37,14 @@ export const UNITS = {
 };
 export const TIMBER_DEAL = { n: 10, gold: 25 }, RUM_GOAL = 12;
 // spare goods sold at the dock, a crate at a time; keep is never sold
-export const TRADE = { timber: { name: 'Lumber', n: 5, gold: 5, keep: 60, every: 5 }, food: { name: 'Fish', n: 5, gold: 6, keep: 100, every: 5 } };
+export const TRADE = { timber: { name: 'Lumber', n: 5, gold: 5, keep: 60, every: 5 }, food: { name: 'Fish', n: 5, gold: 6, keep: 100, every: 5 }, fruit: { name: 'Bananas', n: 5, gold: 5, keep: 60, every: 5 } };
+// What people put up with. Points come off everyone's happiness.
+export const NEEDS = {
+  home: 2.5, homeMax: 20,                          // each person sleeping outside
+  idleAfter: 90, spare: 3, job: 2, jobMax: 12,     // out of work this long (seconds); the first few are your builders and nobody minds
+  plainAfter: 240, plainEvery: 30, plainMax: 10,   // nothing but fish for this long, then a point more each step
+  variety: 4, campers: 4, seek: 20,                // people also come for open jobs, and will camp until there is a bed
+};
 export const SQUAD_COST = 130, SQUADS_PER_BARRACKS = 3, MAX_BARRACKS = 2;
 export const PREP_TIME = 60, SIGHT_TIME = 40;
 export const CHOICES = {
@@ -50,7 +59,7 @@ export const WAVES = [
   { at: 800, ships: 1, crew: 12, flank: 1, flankCrew: 16, flankAt: 20, infamy: 65 },
   { at: GOLD_GOAL, ships: 2, crew: 18, flank: 2, flankCrew: 17, flankAt: 40, infamy: 95 },
 ];
-export const START2 = { gold: 420, timber: 130, food: 140, sugar: 0, rum: 6, powder: 10, cannons: 0 };
+export const START2 = { gold: 420, timber: 130, food: 140, fruit: 0, sugar: 0, rum: 6, powder: 10, cannons: 0 };
 // Difficulty. ships: extra warships in Mission 1 and Mission 2. tower: extra gold for each cannon tower you already have. wait: seconds before Spain stops waiting for the gold (Mission 2).
 export const LEVELS = [
   { name: 'Deckhand', desc: 'Learn the ropes.', crew: 1, ships: [0, 0], hp: 1, hull: 1, tower: 0, wait: 0 },

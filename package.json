@@ -6,9 +6,10 @@
   "scripts": {
     "start": "esbuild src/main.js --bundle --outfile=dist/game.js --servedir=. --serve=127.0.0.1:5173",
     "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=dist/game.js",
-    "test": "node --test tests/sim.test.mjs tests/mission2.test.mjs",
+    "test": "node --test tests/sim.test.mjs tests/mission2.test.mjs tests/needs.test.mjs",
     "test:controls": "node tests/controls.mjs && node tests/resources.mjs",
     "test:mission2": "node tests/mission2.mjs && node tests/carry.mjs",
+    "test:needs": "node tests/needs.mjs",
     "test:browser": "node tests/browser.mjs"
   },
   "dependencies": {

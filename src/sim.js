@@ -1,11 +1,11 @@
 // The whole game, minus pictures and sound. Runs the same in a browser or in a test.
 import {
   H, LAND, DECK, CH, NC, GW, GH, CS, X0, Z0, cellAt, cellX, cellZ, groundY, shore, clamp,
-  soil, forest, fish, gold, treesNear, MANSION, DOCK,
+  soil, grove, forest, fish, gold, treesNear, MANSION, DOCK,
 } from './terrain.js';
 import {
   DEFS, WALL_TOP, SIZE, CANNON_DISCOUNT, PRODUCE, DISTILL, START, RUM_PRICE, EAT_PER_MIN, WAGE_PER_MIN, STIPEND_PER_MIN,
-  UNITS, SQUAD_COST, SQUADS_PER_BARRACKS, MAX_BARRACKS, FACTIONS, HAPPY, ANGRY, PREP_TIME, SIGHT_TIME, CHOICES, TRADE, SHIP, CANNON, TIMBER_DEAL, RUM_GOAL, WAVES, GOLD_GOAL, START2, LEVELS, GROW,
+  UNITS, SQUAD_COST, SQUADS_PER_BARRACKS, MAX_BARRACKS, FACTIONS, HAPPY, ANGRY, PREP_TIME, SIGHT_TIME, CHOICES, TRADE, SHIP, CANNON, TIMBER_DEAL, RUM_GOAL, WAVES, GOLD_GOAL, START2, LEVELS, GROW, NEEDS,
 } from './data.js';
 
 export const DT = .1;
@@ -29,11 +29,11 @@ export class Sim {
     this.time = 0; this.phase = 'town'; this.stage = 1; this.stageT = 0;
     this.res = { ...START }; this.morale = 60; this.moraleWhy = [];
     this.infamy = 5; this.factions = { dockers: 60, smugglers: 60, faithful: 60, merchants: 60 }; this.mood = {}; this.wants = { dockers: [], smugglers: [], faithful: [], merchants: [] };
-    this.policy = null; this.selling = { timber: false, food: false }; this.traded = 0; this.rumMade = 0; this.rumSold = 0; this.choice = null; this.timer = 0;
+    this.policy = null; this.selling = { timber: false, food: false, fruit: false }; this.traded = 0; this.rumMade = 0; this.rumSold = 0; this.choice = null; this.timer = 0;
     this.buildings = []; this.villagers = []; this.squads = []; this.units = []; this.ships = []; this.boats = [];
     this.balls = []; this.events = []; this.nextId = 1;
     this.occ = new Int32Array(NC); this.kind = new Uint8Array(NC); this.ver = 1; this.fields = new Map();
-    this.bell = false; this.sighted = false; this.westSpotted = false; this.starving = 0; this.deaths = 0; this.grief = 0; this.unpaid = 0;
+    this.bell = false; this.sighted = false; this.westSpotted = false; this.starving = 0; this.plain = 0; this.deaths = 0; this.grief = 0; this.unpaid = 0;
     this.usedMilitia = false; this.freeSquads = false; this.acc = {}; this.siegeT = 0; this.westSpawned = false; this.retreating = false; this.kills = 0; this.enemyTotal = 0;
     this.stats = { built: 0, lost: 0 };
     this.addBuilding('mansion', MANSION.x, MANSION.z, 0, true);
@@ -65,7 +65,7 @@ export class Sim {
   }
   // ---------- saving: everything here is plain data except a few caches ----------
   save() { return structuredClone({ ...this, events: [], fields: null, rmap: null }); }
-  static load(d) { const s = Object.assign(Object.create(Sim.prototype), structuredClone(d)); s.fields = new Map(); s.rmap = undefined; s.level ??= 0; s.townT ??= 0; s.t0 ??= 0; s.grow ??= 1; for (const b of s.buildings) delete b.cleared; return s; }
+  static load(d) { const s = Object.assign(Object.create(Sim.prototype), structuredClone(d)); s.fields = new Map(); s.rmap = undefined; s.level ??= 0; s.townT ??= 0; s.t0 ??= 0; s.grow ??= 1; s.plain ??= 0; s.res.fruit ??= 0; s.selling.fruit ??= false; for (const b of s.buildings) delete b.cleared; return s; }
   emit(type, data = {}) { this.events.push({ type, ...data }); }
   say(text, tone = 'info', at) { this.emit('toast', { text, tone, at }); }
 
@@ -106,6 +106,7 @@ export class Sim {
       if (!wet) return no('Must be near the water');
     }
     if (type === 'lumber' && treesNear(f.x, f.z, 13) < 8) return no('Must be near trees');
+    if (type === 'banana' && grove(f.x, f.z) < .2) return no('Too high and cold for bananas');
     if (type === 'plantation' && soil(f.x, f.z) < .5) return no('The soil is too poor here');
     if (type === 'barracks' && this.count('barracks', false) >= MAX_BARRACKS) return no(`${MAX_BARRACKS} barracks is the limit`);
     for (const u of this.units) if (u.side === 'e' && Math.abs(u.x - f.x) < f.w / 2 + 1 && Math.abs(u.z - f.z) < f.d / 2 + 1) return no('The enemy is standing there');
@@ -114,7 +115,7 @@ export class Sim {
     return { ok: true, ...f };
   }
   // How well a site suits a building: 1 is ordinary, up to 1.3 is rich, down to .6 is poor
-  quality(type, x, z) { if (type === 'goldmine') return .5 + 1.1 * gold(x, z); const r = { plantation: soil, lumber: forest, fishing: fish }[type]; return r ? .6 + .7 * r(x, z) : 1; }
+  quality(type, x, z) { if (type === 'goldmine') return .5 + 1.1 * gold(x, z); const r = { plantation: soil, banana: grove, lumber: forest, fishing: fish }[type]; return r ? .6 + .7 * r(x, z) : 1; }
   // Honest estimate of what a full crew would bring to the dock per minute, long walks included
   output(type, x, z, crew = DEFS[type].workers, q = this.quality(type, x, z)) {
     const P = PRODUCE[type], n = P ? P.n : type === 'distillery' ? DISTILL.n : 0; if (!n) return null; const D = DEFS[type], F = this.fieldTo(this.dock), a = D.w / 2 + 1, b = D.d / 2 + 1; let near = Infinity; // measured from the doorstep, since the plot itself is blocked once built
@@ -154,9 +155,9 @@ export class Sim {
     const b = { id: this.nextId++, type, rot, ...f, hp: done ? D.hp : D.hp * .3, max: D.hp, progress: done ? 1 : 0, done, want: D.workers || 0, q: this.quality(type, f.x, f.z), rum: 0, made: 0, cd: 0, fire: 0, y: 0 };
     b.cells = this.cellsOf(b.x, b.z, b.w, b.d);
     b.y = Math.max(...b.cells.map(c => CH[c])); if (type === 'wall') b.y = Math.round(b.y * 2) / 2;
-    b.cells.forEach((c, i) => { this.occ[c] = b.id; this.kind[c] = type === 'wall' ? WALL : type === 'gate' ? (i === 1 ? GATE : WALL) : type === 'plantation' ? FIELD : BUILDING; });
+    b.cells.forEach((c, i) => { this.occ[c] = b.id; this.kind[c] = type === 'wall' ? WALL : type === 'gate' ? (i === 1 ? GATE : WALL) : type === 'plantation' || type === 'banana' ? FIELD : BUILDING; });
     this.buildings.push(b); this.ver++;
-    if (type !== 'plantation') for (const p of [...this.villagers, ...this.units]) if (this.cellCost(cellAt(p.x, p.z), 'f') === Infinity && this.rectDist(p, b) === 0) this.nudge(p); // nobody gets walled in
+    if (type !== 'plantation' && type !== 'banana') for (const p of [...this.villagers, ...this.units]) if (this.cellCost(cellAt(p.x, p.z), 'f') === Infinity && this.rectDist(p, b) === 0) this.nudge(p); // nobody gets walled in
     return b;
   }
   nudge(p) {
@@ -262,6 +263,11 @@ export class Sim {
     this.villagers.push(v); return v;
   }
   get housing() { return this.buildings.reduce((n, b) => n + (b.done ? DEFS[b.type].houses || 0 : 0), 0); }
+  get homeless() { return Math.max(0, this.villagers.length - this.housing); }
+  get jobless() { return this.villagers.filter(v => !v.job && (v.idleT || 0) > NEEDS.idleAfter).length; } // building something counts as work
+  get openJobs() { return this.buildings.reduce((n, b) => n + (b.done && DEFS[b.type].workers ? Math.max(0, b.want - this.workersOf(b)) : 0), 0); }
+  // fish and bananas brought in a minute, by the people working there now
+  foodPerMin(type) { return this.buildings.reduce((n, b) => n + (b.type === type && b.done ? this.output(type, b.x, b.z, this.workersOf(b), b.q) || 0 : 0), 0); }
   get idle() { return this.villagers.filter(v => !v.job).length; }
   workersOf(b) { return this.villagers.filter(v => v.job === b).length; }
   setWorkers(b, n) {
@@ -272,7 +278,7 @@ export class Sim {
   }
   assign() {
     const idle = this.villagers.filter(v => !v.job); if (!idle.length) return;
-    const order = ['fishing', 'lumber', 'goldmine', 'plantation', 'distillery', 'tavern'];
+    const order = ['fishing', 'banana', 'lumber', 'goldmine', 'plantation', 'distillery', 'tavern'];
     for (let round = 1; round <= 4 && idle.length; round++) for (const t of order) for (const b of this.buildings) {
       if (b.type !== t || !b.done || !idle.length || b.want < round || this.workersOf(b) >= round) continue;
       let bi = 0; idle.forEach((v, i) => { if (dist(v, b) < dist(idle[bi], b)) bi = i; });
@@ -298,10 +304,10 @@ export class Sim {
     }
     if (v.inside) { v.inside = false; v.x = FRONT.x + v.jx * 3; v.z = FRONT.z + v.jz; v.px = v.x; v.pz = v.z; }
     const pace = 3.1 + (this.factions.dockers >= HAPPY ? .5 : this.factions.dockers <= ANGRY ? -.5 : 0);
-    const b = v.job;
+    const b = v.job; v.idleT = b ? 0 : (v.idleT || 0) + DT;
     if (!b) {
       let site = null, sd = 60; for (const s of this.buildings) if (!s.done && s.type !== 'wall') { const d = dist(v, s); if (d < sd && s.crew < 3) { sd = d; site = s; } }
-      if (site) { site.crew++; if (this.goto(v, site, pace)) { v.act = 'hammer'; v.yaw = Math.atan2(site.x - v.x, site.z - v.z); site.hammer = (site.hammer || 0) + 1; } return; }
+      if (site) { v.idleT = 0; site.crew++; if (this.goto(v, site, pace)) { v.act = 'hammer'; v.yaw = Math.atan2(site.x - v.x, site.z - v.z); site.hammer = (site.hammer || 0) + 1; } return; }
       if (v.t <= 0) { v.t = rr(this, 5, 12); const a = this.rnd() * 6.28, r = rr(this, 3, 12), x = clamp(4 + Math.cos(a) * r * 1.6, -20, 30), z = 12 + Math.sin(a) * r * .7; if (this.cellCost(cellAt(x, z), 'f') === 1 && this.clearLine(v, { x, z }, 'f')) { v.wx = x; v.wz = z; } else if (this.kind[cellAt(v.x, v.z)] || dist(v, { x: 4, z: 12 }) > 26) v.home = true; }
       if (v.home) { const f = this.field('plaza', [cellAt(3, 13)], 'f'); this.step(v, f, 'f', pace); if (f[cellAt(v.x, v.z)] < 4 || f[cellAt(v.x, v.z)] === Infinity) { v.home = false; v.wx = v.x; v.wz = v.z; } } else if (Math.hypot(v.x - v.wx, v.z - v.wz) > .4) { if (this.clearLine(v, { x: v.wx, z: v.wz }, 'f')) this.toward(v, v.wx, v.wz, pace * .55); else { v.wx = v.x; v.wz = v.z; } }
       return;
@@ -310,7 +316,7 @@ export class Sim {
     if (P) {
       if (v.state === 0 && this.goto(v, b, pace)) { v.state = 1; v.t = P.t / (b.type === 'goldmine' ? 1 : b.q) * rr(this, .85, 1.15); }
       else if (v.state === 1) { v.act = b.type === 'lumber' ? 'chop' : b.type === 'fishing' ? 'fish' : 'chop'; v.yaw = Math.atan2(b.x - v.x, b.z - v.z); if (v.t <= 0) { v.state = 2; v.carry = P.res; v.carryN = b.type === 'goldmine' ? Math.round(P.n * b.q) : P.n; } }
-      else if (v.state === 2 && this.goto(v, this.dock, pace)) { R[P.res] += v.carryN; b.made = (b.made || 0) + v.carryN; if (P.res === 'gold') this.mined += v.carryN; this.emit('float', { x: v.x, z: v.z, text: `+${v.carryN} ${P.res}`, res: P.res }); v.carry = null; v.state = 0; }
+      else if (v.state === 2 && this.goto(v, this.dock, pace)) { R[P.res] += v.carryN; b.made = (b.made || 0) + v.carryN; if (P.res === 'gold') this.mined += v.carryN; this.emit('float', { x: v.x, z: v.z, text: `+${v.carryN} ${{ food: 'fish', fruit: 'bananas' }[P.res] || P.res}`, res: P.res }); v.carry = null; v.state = 0; }
     } else if (b.type === 'distillery') {
       if (v.state === 0 && this.goto(v, this.dock, pace)) { if (R.sugar >= DISTILL.n) { R.sugar -= DISTILL.n; v.carry = 'sugar'; v.carryN = DISTILL.n; v.state = 1; } else v.act = 'wait'; }
       else if (v.state === 1 && this.goto(v, b, pace)) { v.state = 2; v.carry = null; v.t = DISTILL.t; }
@@ -333,35 +339,42 @@ export class Sim {
     if (this.every('assign', 1)) this.assign();
     if (this.every('stipend', 60 / STIPEND_PER_MIN) && this.phase !== 'siege') R.gold++;
     if (this.every('aid', 45) && R.timber < 8 && !this.has('lumber')) { R.timber += 15; this.say('Driftwood! The tide brings 15 timber.', 'good', DOCK); }
-    R.food -= pop * EAT_PER_MIN / 60 * DT;
-    if (R.food <= 0) { R.food = 0; this.starving += DT; } else this.starving = Math.max(0, this.starving - DT * 3);
+    const meal = pop * EAT_PER_MIN / 60 * DT, fruit = Math.min(R.fruit, Math.max(meal / 2, meal - R.food)); R.fruit -= fruit; R.food = Math.max(0, R.food - (meal - fruit)); // half and half while there are both
+    this.plain = fruit > 0 && R.fruit > 0 ? Math.max(0, this.plain - DT * 4) : Math.min(NEEDS.plainAfter + NEEDS.plainEvery * NEEDS.plainMax, this.plain + DT);
+    if (R.food + R.fruit <= 0) this.starving += DT; else this.starving = Math.max(0, this.starving - DT * 3);
     if (this.policy && this.every('sell', 1.2)) {
       const keep = this.policy === 'pour' ? 1e9 : this.policy === 'half' ? 6 : 0;
       if (R.rum > keep && this.phase !== 'siege') { R.rum--; R.gold += this.rumPrice; this.rumSold++; if (this.rumSold % 3 === 0) this.emit('float', { x: DOCK.x, z: 44, text: `+${this.rumPrice * 3} gold`, res: 'gold' }); }
     }
-    if (this.phase !== 'siege') for (const k in TRADE) { const T = TRADE[k]; if (this.selling[k] && R[k] >= T.keep + T.n && this.every('trade' + k, T.every)) { const g = this.cratePrice(k); R[k] -= T.n; R.gold += g; this.traded += g; this.emit('float', { x: DOCK.x + (k === 'food' ? 3 : -3), z: 44, text: `+${g} gold`, res: 'gold' }); } }
+    if (this.phase !== 'siege') for (const k in TRADE) { const T = TRADE[k]; if (this.selling[k] && R[k] >= T.keep + T.n && this.every('trade' + k, T.every)) { const g = this.cratePrice(k); R[k] -= T.n; R.gold += g; this.traded += g; this.emit('float', { x: DOCK.x + { food: 3, timber: -3, fruit: 0 }[k], z: 44, text: `+${g} gold`, res: 'gold' }); } }
     for (const b of this.buildings) if (b.type === 'tavern' && b.rum > 0 && (this.acc['tav' + b.id] = (this.acc['tav' + b.id] || 0) + DT) > 9) { this.acc['tav' + b.id] = 0; b.rum--; b.made = (b.made || 0) + 1; }
     const regs = this.squads.filter(s => s.type !== 'militia').length;
     if (regs) { const w = regs * WAGE_PER_MIN / 60 * DT; if (R.gold >= w) { R.gold -= w; this.unpaid = Math.max(0, this.unpaid - DT); } else this.unpaid += DT; }
-    if (pop < this.housing && this.morale > 35 && R.food > 5 && this.phase !== 'siege' && this.every('arrive', 11)) { this.addVillager(DOCK.x + rr(this, -1, 1), 46); this.emit('float', { x: DOCK.x, z: 46, text: 'New arrival', res: 'pop' }); }
+    const fed = R.food + R.fruit > 5 && this.phase !== 'siege';
+    if (pop >= this.housing && this.homeless < NEEDS.campers && this.openJobs > 0 && this.morale > 45 && fed && this.every('seek', NEEDS.seek)) { this.addVillager(DOCK.x + rr(this, -1, 1), 46); this.emit('float', { x: DOCK.x, z: 46, text: 'Came for work, needs a home', res: 'pop' }); }
+    if (pop < this.housing && this.morale > 35 && fed && this.every('arrive', 11)) { this.addVillager(DOCK.x + rr(this, -1, 1), 46); this.emit('float', { x: DOCK.x, z: 46, text: 'New arrival', res: 'pop' }); }
     this.updateMoods();
     if (this.starving > 0 && this.every('hungerwarn', 25)) this.say('The people are starving!', 'bad');
   }
   // What each faction likes and dislikes right now. n is points of happiness; ok: true, false, or null for not yet settled.
   opinions() {
-    const P = this.policy, C = this.choice, pick = (k, o, d = 0) => k == null ? d : o[k], homeless = Math.max(0, this.villagers.length - this.housing), poured = this.buildings.some(b => b.type === 'tavern' && b.rum > 0), mil = this.squads.filter(s => s.type === 'militia').length;
+    const P = this.policy, C = this.choice, pick = (k, o, d = 0) => k == null ? d : o[k], poured = this.buildings.some(b => b.type === 'tavern' && b.rum > 0), mil = this.squads.filter(s => s.type === 'militia').length;
     const w = (text, n, ok = n > 0 ? true : n < 0 ? false : null) => ({ text, n: Math.round(n), ok });
     return {
-      dockers: [w('Rum poured in the tavern', !this.has('tavern') ? 0 : P === 'sell' || !poured ? -12 : P === 'pour' ? 30 : 10), w('A roof for everyone', homeless ? -Math.min(24, homeless * 3) : 0, !homeless), w('No farmers sent to war', -14 * mil, !mil)],
+      dockers: [w('Rum poured in the tavern', !this.has('tavern') ? 0 : P === 'sell' || !poured ? -12 : P === 'pour' ? 30 : 10), w('No farmers sent to war', -14 * mil, !mil)],
       smugglers: [w('Steal from Spain', pick(C, { raid: 32, tax: 0, pass: -28 }), C ? C === 'raid' : null), w('A tavern to plot in', this.has('tavern') ? 6 : 0), w('A cannon tower', this.has('cannon') ? 4 : 0)],
-      faithful: [w('No stealing', pick(C, { raid: -30, tax: -6, pass: 22 }), C ? C === 'pass' : null), w('Less drinking', pick(P, { pour: -9, half: -3, sell: 2 })), w('Food in store for the poor', this.res.food > 25 ? 6 : 0), ...(this.mission === 2 ? [w('Not too much greed: two gold mines at most', this.count('goldmine') > 2 ? -16 : 0, this.count('goldmine') <= 2)] : [])],
-      merchants: [w('Rum sold, not drunk', pick(P, { pour: -12, half: 5, sell: 16 })), w('Lumber or fish for sale', this.selling.timber || this.selling.food ? 5 : 0), w('Peace with Spain', pick(C, { raid: -18, tax: -5, pass: 10 }), C ? C === 'pass' : null), w('A watchtower over the goods', this.has('watchtower') ? 6 : 0), ...(this.mission === 2 ? [w('A working gold mine', this.has('goldmine') ? 9 : 0)] : [])],
+      faithful: [w('No stealing', pick(C, { raid: -30, tax: -6, pass: 22 }), C ? C === 'pass' : null), w('Less drinking', pick(P, { pour: -9, half: -3, sell: 2 })), w('Food in store for the poor', this.res.food + this.res.fruit > 25 ? 6 : 0), ...(this.mission === 2 ? [w('Not too much greed: two gold mines at most', this.count('goldmine') > 2 ? -16 : 0, this.count('goldmine') <= 2)] : [])],
+      merchants: [w('Rum sold, not drunk', pick(P, { pour: -12, half: 5, sell: 16 })), w('Lumber, fish or bananas for sale', this.selling.timber || this.selling.food || this.selling.fruit ? 5 : 0), w('Peace with Spain', pick(C, { raid: -18, tax: -5, pass: 10 }), C ? C === 'pass' : null), w('A watchtower over the goods', this.has('watchtower') ? 6 : 0), ...(this.mission === 2 ? [w('A working gold mine', this.has('goldmine') ? 9 : 0)] : [])],
     };
   }
   // Morale is the average of the factions, weighted by how much of the town each one is.
   updateMoods() {
     const why = [], add = (l, n) => { if (Math.abs(n) >= .5) why.push([l, Math.round(n)]); };
-    if (this.res.food > 0) add('Food on the table', 8); else add('Starving', -35 - this.starving / 3);
+    if (this.res.food + this.res.fruit > 0) add('Food on the table', 8); else add('Starving', -35 - this.starving / 3);
+    const N = NEEDS, war = this.phase === 'siege', out = war ? 0 : this.homeless, idle = war ? 0 : Math.max(0, this.jobless - N.spare); // nobody complains about beds while Spain is shooting
+    if (out) add(`${out} sleeping outside`, -Math.min(N.homeMax, out * N.home));
+    if (idle) add('Not enough work', -Math.min(N.jobMax, idle * N.job));
+    if (this.plain > N.plainAfter) add('Sick of fish', -Math.min(N.plainMax, (this.plain - N.plainAfter) / N.plainEvery)); else if (this.plain === 0) add('Good meals', N.variety);
     if (this.grief > 0) { this.grief = Math.max(0, this.grief - DT * .06); add('Mourning the dead', -Math.min(45, this.grief)); }
     if (this.unpaid > 5) add('Unpaid soldiers', -18);
     if (this.bell) add('Alarm bells', -4);

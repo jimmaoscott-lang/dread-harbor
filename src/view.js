@@ -7,7 +7,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { H, groundY, VX, VZ, fbm, hash, ss, lerp, clamp, roadDist, fertile, TREES, PALMS, VEINS, MANSION, CS, LAND, CH, cellX, cellZ } from './terrain.js';
-import { MODELS, Kit, MAT, MAT1, GOLD, GLOW, ship, palm, tree, cane } from './models.js';
+import { MODELS, Kit, MAT, MAT1, GOLD, GLOW, ship, palm, tree, cane, bananaTree } from './models.js';
 import { DEFS, PEOPLE, SIZE, WALL_TOP } from './data.js';
 
 const OFF = { tavern: [0, -1, .86], distillery: [-.9, 0, .84], barracks: [0, -1.2, .96], lumber: [1.4, 0, .74], fishing: [0, -1.2, .85], mansion: [0, 0, 1], shack: [0, -.2, .95] };
@@ -172,7 +172,7 @@ export class View {
       bandana: part(k => { k.add(new THREE.SphereGeometry(.185, 9, 5, 0, 6.3, 0, 1.4), '#e8b62e', 0, .98, 0); k.box(.08, .16, .05, '#e8b62e', .05, .82, -.17); }), shako: part(k => { k.cyl(.19, .17, .27, '#27366b', 0, 1.02, 0, 9); k.cyl(.2, .2, .04, '#e8c34a', 0, 1.27, 0, 9); k.cyl(.03, .05, .16, '#d3202c', 0, 1.3, 0, 5); }), cap: part(k => { k.cyl(.2, .17, .1, '#d3202c', 0, 1.05, 0, 9); }),
       musket: part(k => { k.box(.05, .07, .95, '#6b4529', 0, 0, .1); k.cyl(.02, .025, .8, '#33343a', 0, -.4, .55, 6, Math.PI / 2); }), cutlass: part(k => { k.box(.035, .08, .62, '#dfe5ea', 0, 0, .36); k.box(.12, .12, .05, '#d9a441', 0, -.02, .05); }), fork: part(k => { k.box(.04, .04, 1.2, '#8a5a30', 0, 0, .3); for (const x of [-.09, 0, .09]) k.box(.02, .02, .25, '#555', x, 0, 1); }),
       hammer: part(k => { k.box(.04, .04, .45, '#8a5a30', 0, 0, .2); k.box(.18, .1, .1, '#777c84', 0, -.03, .42); }), rod: part(k => k.box(.025, .025, 1.5, '#8a5a30', 0, 0, .7), 40),
-      rum: part(k => { k.cyl(.19, .19, .42, '#8a5a30', 0, -.21, 0, 9); k.cyl(.205, .205, .05, '#3b3230', 0, .08, 0, 9); k.cyl(.205, .205, .05, '#3b3230', 0, -.13, 0, 9); }), sugar: part(k => k.add(new THREE.SphereGeometry(.24, 7, 5).scale(1.2, .8, 1), '#f1e8d2', 0, 0, 0)), timber: part(k => { for (const x of [-.12, .1]) k.add(new THREE.CylinderGeometry(.09, .09, 1.1, 7), '#9a6a3a', x, 0, 0, Math.PI / 2); }), gold: part(k => { k.box(.42, .22, .32, '#7d5230', 0, -.12, 0); for (const [x, z] of [[-.1, 0], [.09, .05], [0, -.07]]) k.add(new THREE.DodecahedronGeometry(.11, 0), '#ffc93a', x, .13, z); }), food: part(k => { k.box(.42, .2, .3, '#a87a44', 0, -.12, 0); for (const x of [-.1, .08]) k.add(new THREE.ConeGeometry(.07, .34, 4), '#a9c4d4', x, .1, 0, 1.3); }),
+      rum: part(k => { k.cyl(.19, .19, .42, '#8a5a30', 0, -.21, 0, 9); k.cyl(.205, .205, .05, '#3b3230', 0, .08, 0, 9); k.cyl(.205, .205, .05, '#3b3230', 0, -.13, 0, 9); }), sugar: part(k => k.add(new THREE.SphereGeometry(.24, 7, 5).scale(1.2, .8, 1), '#f1e8d2', 0, 0, 0)), timber: part(k => { for (const x of [-.12, .1]) k.add(new THREE.CylinderGeometry(.09, .09, 1.1, 7), '#9a6a3a', x, 0, 0, Math.PI / 2); }), gold: part(k => { k.box(.42, .22, .32, '#7d5230', 0, -.12, 0); for (const [x, z] of [[-.1, 0], [.09, .05], [0, -.07]]) k.add(new THREE.DodecahedronGeometry(.11, 0), '#ffc93a', x, .13, z); }), fruit: part(k => { k.box(.42, .2, .3, '#a87a44', 0, -.12, 0); for (const x of [-.12, 0, .12]) k.add(new THREE.ConeGeometry(.06, .34, 5), '#f7d23e', x, .1, 0, 1.2); }), food: part(k => { k.box(.42, .2, .3, '#a87a44', 0, -.12, 0); for (const x of [-.1, .08]) k.add(new THREE.ConeGeometry(.07, .34, 4), '#a9c4d4', x, .1, 0, 1.3); }),
     };
     this.tmp = { a: new M4(), b: new M4(), c: new M4(), q: new THREE.Quaternion(), e: new THREE.Euler(), v: new V3(), s: new V3(), col: new THREE.Color() };
   }
@@ -223,8 +223,9 @@ export class View {
     if (['tavern', 'distillery', 'barracks', 'mansion', 'lumber'].includes(type)) { const m = new THREE.Mesh(this.box1 ||= new THREE.BoxGeometry(1, 1, 1), this.stone ||= new THREE.MeshStandardMaterial({ color: '#8c8074', roughness: .95 })); m.scale.set(D.w * .94, 3, D.d * .9); m.position.y = -1.52; m.receiveShadow = true; g.add(m); }
     if (type === 'goldmine') { const m = new THREE.Mesh(this.box1 ||= new THREE.BoxGeometry(1, 1, 1), this.dirt ||= new THREE.MeshLambertMaterial({ color: '#7b6a57' })); m.scale.set(6, 7, 6); m.position.y = -3.5; m.receiveShadow = m.castShadow = true; g.add(m); }
     if (type === 'plantation') { this.caneG ||= cane.geometry(); const pts = []; for (let r = -3; r <= 3; r++) for (let i = 0; i < 11; i++) { const x = -4.6 + i * .9, z = r * 1.1; if (!(x < -1 && z < -1)) pts.push([x, z]); } const m = new THREE.InstancedMesh(this.caneG, MAT, pts.length), o = new THREE.Object3D(); pts.forEach(([x, z], i) => { o.position.set(x + (hash(i, 7) - .5) * .3, 0, z); o.rotation.y = i; o.scale.setScalar(.8 + hash(i, 8) * .35); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; g.add(m); }
+    if (type === 'banana') { this.banG ||= bananaTree.geometry(); const pts = [[-2.4, -2.5], [-.2, -2.7], [2.2, -2.4], [-2.6, -.4], [-.1, -.3], [2.5, .1], [2.3, 2.4]], m = new THREE.InstancedMesh(this.banG, MAT, pts.length), o = new THREE.Object3D(); pts.forEach(([x, z], i) => { o.position.set(x, 0, z); o.rotation.y = i * 1.7; o.scale.setScalar(1.15 + hash(i, 9) * .4); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; g.add(m); }
     if (type === 'cannon') { this.kits.gun ||= MODELS.cannonGun(); const gun = this.kits.gun.group(); gun.position.y = 7.7; g.add(gun); g.gun = gun; }
-    const out = new THREE.Group(), flat = type === 'gate' ? 1 : type === 'plantation' ? .94 : SIZE; g.scale.set(flat, SIZE, flat); out.add(g); out.gun = g.gun; return out;
+    const out = new THREE.Group(), flat = type === 'gate' ? 1 : type === 'plantation' || type === 'banana' ? .94 : SIZE; g.scale.set(flat, SIZE, flat); out.add(g); out.gun = g.gun; return out;
   }
   decor() {
     const add = (k, x, y, z, ry, s = 1) => { const g = k.group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); this.scene.add(g); return g; };
@@ -263,7 +264,7 @@ export class View {
   // ---------- camera and picking ----------
   // stand at a building and look out; moving the map any other way steps back down
   lookout(b) {
-    const c = this.cam, y0 = b.y ?? Math.max(0, H(b.x, b.z)), big = b.type === 'mansion', yaw = big || b.type === 'dock' ? Math.PI : Math.atan2(-b.x, -b.z), top = { tavern: 9, distillery: 7, watchtower: 15, cannon: 9, gate: 7, wall: 4.8, barracks: 6, plantation: 2, dock: 3 }[b.type] || 5.5;
+    const c = this.cam, y0 = b.y ?? Math.max(0, H(b.x, b.z)), big = b.type === 'mansion', yaw = big || b.type === 'dock' ? Math.PI : Math.atan2(-b.x, -b.z), top = { tavern: 9, distillery: 7, watchtower: 15, cannon: 9, gate: 7, wall: 4.8, barracks: 6, plantation: 2, banana: 3.5, dock: 3 }[b.type] || 5.5;
     c.x = clamp(b.x, -80, 80); c.z = clamp(b.z, -50, 75); this.eye = { b, x: b.x, y: big ? y0 + 8 : y0 + top * SIZE + 2.5, z: big ? b.z + b.d / 2 + 3 : b.z, yaw, tilt: -.1, ny: yaw, nt: -.1, cx: c.x, cz: c.z, cd: c.dist, cy: c.yaw };
   }
   updateCam(dt) {
@@ -284,7 +285,7 @@ export class View {
     return null;
   }
   building(sim, sx, sy) {
-    const r = this.ray(sx, sy), b3 = new THREE.Box3(), p = new V3(); let best = null, bd = 1e9; const tall = { mansion: 12, tavern: 9, distillery: 6, watchtower: 15, cannon: 9, wall: 4.8, gate: 7, barracks: 5, plantation: 2 };
+    const r = this.ray(sx, sy), b3 = new THREE.Box3(), p = new V3(); let best = null, bd = 1e9; const tall = { mansion: 12, tavern: 9, distillery: 6, watchtower: 15, cannon: 9, wall: 4.8, gate: 7, barracks: 5, plantation: 2, banana: 3 };
     for (const b of sim.buildings) { const m = b.type === 'wall' || b.type === 'gate' ? 0 : .06 * Math.min(b.w, b.d); b3.min.set(b.x - b.w / 2 + m, b.y - 1, b.z - b.d / 2 + m); b3.max.set(b.x + b.w / 2 - m, b.y + (tall[b.type] || 4.5) * SIZE, b.z + b.d / 2 - m); if (r.intersectBox(b3, p)) { const d = p.distanceTo(this.camera.position); if (d < bd) { bd = d; best = b; } } }
     const g = this.ground(sx, sy); if (!best && g && Math.abs(g.x - 2) < 7 && g.z > 27 && g.z < 50 && (Math.abs(g.x - 2) < 2.5 || g.z > 44)) return sim.dock; return best;
   }

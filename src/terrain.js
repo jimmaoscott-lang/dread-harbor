@@ -48,6 +48,8 @@ export function roadDist(x, z) {
   }
   return m;
 }
+// bananas like it low and warm
+export const grove = (x, z) => clamp(1.15 - (H(x, z) - 1) / 9, 0, 1);
 export const fertile = (x, z) => Math.hypot((x - FERTILE.x) / FERTILE.rx, (z - FERTILE.z) / FERTILE.rz) < 1;
 
 // ---- navigation grid ----

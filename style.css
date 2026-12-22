@@ -33,9 +33,9 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0;line-height:1.15}
 .miss{display:flex;gap:12px;justify-content:center;margin:8px 0 12px}.mis{text-align:left;background:var(--sea);border:3px solid var(--line);border-radius:10px;padding:11px 16px;width:290px;color:#fff}.mis:hover{background:var(--sea2)}.mis b{display:block;font:700 20px Georgia,serif}.mis small{color:var(--gold)}.mis span{font-size:14px}#cont{margin:0 0 6px}#bar .b[hidden]{display:none}
 .lev{display:inline-flex;border:3px solid var(--line);border-radius:10px;overflow:hidden;margin-top:4px}.lev button{background:var(--sea);color:#fff;font-weight:700;font-size:15px;padding:7px 18px}.lev button:hover{background:var(--sea2)}.lev button.on{background:var(--gold);color:var(--ink)}.title #levd{font-size:15px;margin:4px 0 8px}
 .key{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12px}.key i{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#a3211b 0 14%,#d8432a 14%,#ef9a22,#f2dc3a,#86cf3a,#26b84a)}
-@media(max-width:1250px){.b{width:62px}.b img{width:56px;height:43px}.b span{font-size:10px}#bar{left:8px;transform:none}#barnaby{max-width:350px}}
+@media(max-width:1545px){.b{width:62px}.b img{width:56px;height:43px}.b span{font-size:10px}#bar{left:8px;transform:none}#barnaby{max-width:350px}}
 @media(prefers-reduced-motion:reduce){.glow{animation:none;box-shadow:0 0 0 4px var(--gold)}}
-@media(max-width:1100px){
+@media(max-width:1290px){
 #top{flex-wrap:wrap;gap:5px 10px;padding:5px 10px}#res{gap:4px 9px}.r{font-size:13px;gap:3px}.r svg{width:17px;height:17px}#mood{gap:9px;align-items:center}.meter{width:74px}.meter span{font-size:11px}#speeds{margin-left:auto}#speeds button,#mood .btn{padding:3px 9px;font-size:13px}
 #goal,#squads,#toasts{top:80px}#goal{right:8px;width:212px;padding:8px 10px;font-size:13px}#goal h3{font-size:16px}#goal .btn{padding:4px 7px}#squads{left:8px;gap:4px}.sq{width:138px;padding:3px 7px;grid-template-columns:18px 1fr;font-size:12px}.sq em{font-size:16px}
 #bar{left:0;right:0;gap:3px;padding:6px 6px 5px;border-radius:0}#bar .b{flex:1 1 0;width:auto;min-width:0;padding:2px}#bar .b img{width:100%;height:38px}#bar hr{margin:4px 0}
@@ -43,6 +43,10 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0;line-height:1.15}
 #barnaby{left:8px;bottom:112px;max-width:300px;gap:6px}#barnaby .face{width:60px;height:68px}.bubble p{font-size:13px}.toast{font-size:13px}
 .card{padding:16px 18px}.card h2{font-size:23px}.card p{font-size:14px}.opt{padding:9px 10px}
 }
-@media(max-width:1100px){#folk{right:8px;top:80px;font-size:13px;padding:9px 11px;gap:7px 12px}#morale{width:96px}#hire{width:138px;font-size:12px;padding:5px 7px}#hire .btn{padding:3px 6px;font-size:12px}}
-@media(max-width:1100px){#info.trading{right:228px;bottom:118px;width:250px;padding:7px 10px}#info.trading p{display:none}#info.trading .btn{padding:3px 7px;font-size:12px}#info.placing{right:8px;bottom:236px;width:190px;padding:6px 8px}#info.placing p{display:none}#info.placing h3{font-size:15px}#info.placing .btn{padding:3px 7px;font-size:12px}#info.placing .key{margin-top:6px;font-size:11px}}
+@media(max-width:1290px){#folk{right:8px;top:80px;font-size:13px;padding:9px 11px;gap:7px 12px}#morale{width:96px}#hire{width:138px;font-size:12px;padding:5px 7px}#hire .btn{padding:3px 6px;font-size:12px}}
+@media(max-width:1290px){#info.trading{right:228px;bottom:118px;width:250px;padding:7px 10px}#info.trading p{display:none}#info.trading .btn{padding:3px 7px;font-size:12px}#info.placing{right:8px;bottom:236px;width:190px;padding:6px 8px}#info.placing p{display:none}#info.placing h3{font-size:15px}#info.placing .btn{padding:3px 7px;font-size:12px}#info.placing .key{margin-top:6px;font-size:11px}}
 @media(max-width:640px){.b span{font-size:9px}.b small{font-size:9px}.opts{grid-template-columns:1fr}.title h1{font-size:12vw}}
+
+#pop{padding:2px 7px;margin:-2px 0;border-radius:6px;color:inherit;background:none}#pop:hover{background:var(--sea2)}#pop em{font-style:normal;font-size:12px;font-weight:700;padding:1px 6px;border-radius:9px;background:var(--sea2);white-space:nowrap}#pop em.bad{background:#c8372d;color:#fff}#folkp,#folkm{justify-self:start;align-self:start;grid-column:1/-1;color:var(--paper)}
+@media(max-width:1290px){#pop em{font-size:11px;padding:1px 5px}}
+@media(max-width:800px){#bar .b span{font-size:9px}}
