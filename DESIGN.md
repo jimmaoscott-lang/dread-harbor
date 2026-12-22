@@ -1,0 +1,60 @@
+# Dread Harbor: design notes
+
+All numbers are starting guesses, to be tuned by playing.
+
+## Core loop
+Build, rule, provoke, survive, rebuild. Walls keep enemies out, but the people inside can overthrow you too.
+Raiding ships earns gold and raises Infamy, which decides who attacks and how hard.
+
+## Look
+Chunky, stylized 3D diorama in warm sunset light. Building models are made in code and should be swappable for other models later.
+
+## First playable version
+- One island, visible villagers, 3 factions, 5 edicts, a handful of character missions
+- Win by surviving five years; lose to conquest or a coup
+- Buildings (12): governor's mansion, shacks, fishing hut, lumber camp, sugar plantation, rum distillery, tavern, dock, walls and gate, watchtower, cannon tower, barracks
+- Gunpowder is bought through the dock
+
+Later: townhouses, bakery, iron mine, powder mill, warehouse, black market, church, gallows, statue, oil traps, harbor chain.
+
+## Attack warnings
+1. **Rumor:** tavern gossip
+2. **Sighting:** the watchtower reveals fleet size and direction
+3. **Alarm:** bells ring, villagers shelter
+4. **Siege:** bombardment, then landings
+
+Without a watchtower, the first clue is a cannonball.
+
+## Combat
+- Preplace squads before an attack, then command them live. Pause at any time and give orders while paused.
+- Stances (hold, defend area, chase), fallback points, saved groups, morale
+- Musketeers: strong on walls, weak up close
+- Cutlass crew: strong at beaches and gates, weak to gunfire in the open
+- Militia: cheap and weak; every loss is a lost worker
+- Regular troops need wages. Unpaid soldiers may join a coup.
+
+## Mission 1: "Under New Management"
+**Start:** mansion, rickety dock, 3 shacks, 12 villagers, 500 gold, some timber.
+**Goal:** survive the first attack with the mansion standing. Target length is about 25 minutes.
+
+1. **Get them fed:** fishing hut, lumber camp, two more shacks
+2. **Get them drunk:** plantation, distillery, tavern; sell the rum or pour it for morale
+3. **The Smuggler Queen's offer:** a barely guarded merchant ship
+   - Raid: 600 gold, 2 cannons, Smugglers happy, high Infamy, 3 ships attack
+   - Tax: 250 gold, some Infamy, 2 ships attack
+   - Let it pass: the Faithful approve, Smugglers sulk, 1 scout ship attacks
+4. **Rumors, then sails:** about five minutes to build defenses; one musketeer squad and one cutlass crew to preplace, plus optional militia
+5. **The attack:** landing at the dock, then a second landing on the west beach
+
+**Win:** the attackers retreat. **Lose:** the mansion falls or morale hits zero.
+**Medals:** lose no villagers; never raise militia; win after raiding the ship.
+**Hook for Mission 2:** someone in town told Spain where to land.
+
+## Teaching prompts
+Barnaby, the last governor's nervous assistant, teaches Mission 1.
+- One short prompt at a time, when it is needed, with the relevant button or spot glowing
+- Prompts clear when the player does the thing; lessons already mastered are skipped
+- He repeats himself only if the player is stuck
+- He teaches controls, not strategy, though he may hint at the west beach
+- Prompts can be turned off, and a help button brings back missed lessons
+- After Mission 1 he becomes an adviser
