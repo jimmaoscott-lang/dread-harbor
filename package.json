@@ -1,0 +1,20 @@
+{
+  "name": "dread-harbor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "esbuild src/main.js --bundle --outfile=dist/game.js --servedir=. --serve=127.0.0.1:5173",
+    "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=dist/game.js",
+    "test": "node --test tests/sim.test.mjs",
+    "test:controls": "node tests/controls.mjs && node tests/resources.mjs",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^26.3.0"
+  }
+}

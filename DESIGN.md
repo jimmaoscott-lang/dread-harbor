@@ -10,7 +10,7 @@ Raiding ships earns gold and raises Infamy, which decides who attacks and how ha
 Chunky, stylized 3D diorama in warm sunset light. Building models are made in code and should be swappable for other models later.
 
 ## First playable version
-- One island, visible villagers, 3 factions, 5 edicts, a handful of character missions
+- One island, visible villagers, 4 factions (Dockworkers, Smugglers, the Faithful, Merchants) whose average is morale, 5 edicts, a handful of character missions
 - Win by surviving five years; lose to conquest or a coup
 - Buildings (12): governor's mansion, shacks, fishing hut, lumber camp, sugar plantation, rum distillery, tavern, dock, walls and gate, watchtower, cannon tower, barracks
 - Gunpowder is bought through the dock
@@ -43,7 +43,7 @@ Without a watchtower, the first clue is a cannonball.
    - Raid: 600 gold, 2 cannons, Smugglers happy, high Infamy, 3 ships attack
    - Tax: 250 gold, some Infamy, 2 ships attack
    - Let it pass: the Faithful approve, Smugglers sulk, 1 scout ship attacks
-4. **Rumors, then sails:** about five minutes to build defenses; one musketeer squad and one cutlass crew to preplace, plus optional militia
+4. **Rumors, then sails:** one minute to finish defenses. The barracks (3 squads each, two at most) and soldier training come before the offer, plus optional militia
 5. **The attack:** landing at the dock, then a second landing on the west beach
 
 **Win:** the attackers retreat. **Lose:** the mansion falls or morale hits zero.
@@ -58,3 +58,7 @@ Barnaby, the last governor's nervous assistant, teaches Mission 1.
 - He teaches controls, not strategy, though he may hint at the west beach
 - Prompts can be turned off, and a help button brings back missed lessons
 - After Mission 1 he becomes an adviser
+
+## Ideas for later
+- Gold mine (requested)
+- Cattle ranch and banana farm, with their own resource maps

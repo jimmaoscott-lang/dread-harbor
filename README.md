@@ -5,7 +5,22 @@ Runs in the browser with Three.js.
 
 ![Concept render of the island](concept/island.png)
 
-**Status:** concept stage. Nothing is playable yet.
+**Status:** Mission 1, "Under New Management", is playable from start to finish.
 
-- [DESIGN.md](DESIGN.md): game design and the Mission 1 layout
-- [concept/index.html](concept/index.html): 3D look test. Open it in Chrome or Edge while online (it loads Three.js from a CDN). Drag to look around, scroll to zoom.
+## Play
+Double-click `index.html` (Chrome or Edge). No install or internet needed.
+
+## Work on it
+- `npm install`, then `npm start` and open http://127.0.0.1:5173
+- `npm run build` updates `dist/game.js`, which is what `index.html` runs
+- `npm test` checks the rules and plays whole missions with simulated players
+- `npm run test:controls` checks every mouse control and the resource map in a real browser
+- `node tests/matrix.mjs v` prints the balance table
+- `node tests/browser.mjs raid` (or `tax`, `pass`) plays the mission in a real browser with mouse and keyboard
+
+## Where things are
+- `src/data.js`: every balance number
+- `src/sim.js`: the rules (no graphics), `src/terrain.js`: the island
+- `src/view.js`, `src/models.js`: graphics, `src/audio.js`: sound
+- `src/lessons.js`: Barnaby, `src/main.js`: controls and menus
+- [DESIGN.md](DESIGN.md): game design, `concept/`: the original look test

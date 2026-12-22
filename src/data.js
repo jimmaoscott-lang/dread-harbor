@@ -1,0 +1,53 @@
+// Every tunable number for Mission 1 lives here.
+export const PEOPLE = 1.8, SIZE = .85, WALL_TOP = 3.6; // how big people and buildings look; plots on the ground stay the same
+export const DEFS = {
+  mansion: { name: "Governor's Mansion", w: 22, d: 12, hp: 2100, desc: 'Yours, technically. If it falls, so do you.' },
+  dock: { name: 'Dock', w: 4, d: 4, hp: 99999, desc: 'Choose what to sell. Prices are better when the Merchants are happy.' },
+  shack: { name: 'Shack', cat: 'town', w: 4, d: 4, hp: 170, gold: 20, timber: 20, time: 10, houses: 4, desc: 'Houses 4 villagers. New ones arrive when there is room.' },
+  fishing: { name: 'Fishing Hut', cat: 'town', w: 6, d: 6, hp: 200, gold: 30, timber: 15, time: 12, workers: 3, desc: 'Catches food. Must be near the water; some waters hold more fish.' },
+  lumber: { name: 'Lumber Camp', cat: 'town', w: 8, d: 6, hp: 220, gold: 20, timber: 10, time: 12, workers: 3, desc: 'Cuts timber. Must be near trees; the thicker the better.' },
+  plantation: { name: 'Sugar Plantation', cat: 'town', w: 10, d: 8, hp: 240, gold: 60, timber: 20, time: 16, workers: 4, desc: 'Grows sugar. Needs rich soil, like the dark ground out west.' },
+  distillery: { name: 'Rum Distillery', cat: 'town', w: 12, d: 6, hp: 280, gold: 120, timber: 30, time: 20, workers: 3, desc: 'Turns sugar into rum.' },
+  tavern: { name: 'Tavern', cat: 'town', w: 8, d: 8, hp: 280, gold: 100, timber: 30, time: 20, workers: 1, desc: 'Pours rum for morale. Also where rumors start.' },
+  wall: { name: 'Wall', cat: 'war', w: 2, d: 2, hp: 320, gold: 3, timber: 1, time: 3, desc: 'Drag to draw a line. Squads can stand on top.' },
+  gate: { name: 'Gate', cat: 'war', w: 6, d: 2, hp: 420, gold: 30, timber: 15, time: 10, desc: 'Lets your people through a wall. Keeps Spain out, for a while.' },
+  watchtower: { name: 'Watchtower', cat: 'war', w: 4, d: 4, hp: 200, gold: 40, timber: 25, time: 14, desc: 'Spots attackers early and carries the alarm bell to nearby workers.' },
+  cannon: { name: 'Cannon Tower', cat: 'war', w: 6, d: 6, hp: 480, gold: 180, timber: 30, time: 20, desc: 'Hits ships and troops. Each shot uses 1 gunpowder.' },
+  barracks: { name: 'Barracks', cat: 'war', w: 10, d: 8, hp: 340, gold: 100, timber: 35, time: 18, desc: 'Houses 3 squads of 8. Your first comes with 2 squads free; hire the rest with gold.' },
+};
+export const CANNON_DISCOUNT = 140;          // gold saved when you own a captured cannon
+export const PRODUCE = {
+  fishing: { res: 'food', n: 4, t: 9 },
+  lumber: { res: 'timber', n: 7, t: 10 },
+  plantation: { res: 'sugar', n: 3, t: 12 },
+};
+export const DISTILL = { n: 3, t: 9 };
+export const START = { gold: 500, timber: 90, food: 40, sugar: 0, rum: 0, powder: 8, cannons: 0 };
+export const RUM_PRICE = 9, EAT_PER_MIN = 1, WAGE_PER_MIN = 8, STIPEND_PER_MIN = 12;
+export const UNITS = {
+  musketeer: { name: 'Musketeers', hp: 55, range: 17, dmg: 26, reload: 3.1, melee: 7, mrate: 1.1, speed: 3.9, size: 8 },
+  cutlass: { name: 'Cutlass Crew', hp: 100, range: 0, dmg: 0, reload: 0, melee: 17, mrate: .95, speed: 4.7, size: 8 },
+  militia: { name: 'Militia', hp: 45, range: 0, dmg: 0, reload: 0, melee: 9, mrate: 1.1, speed: 4.3, size: 6 },
+  marine: { name: 'Spanish Marines', hp: 66, range: 13.5, dmg: 18, reload: 3.6, melee: 6, mrate: 1.2, speed: 3.1 },
+  sailor: { name: 'Spanish Sailors', hp: 84, range: 0, dmg: 0, reload: 0, melee: 13, mrate: 1.1, speed: 3.6 },
+};
+export const TIMBER_DEAL = { n: 10, gold: 25 }, RUM_GOAL = 12;
+// spare goods sold at the dock, a crate at a time; keep is never sold
+export const TRADE = { timber: { name: 'Lumber', n: 5, gold: 5, keep: 60, every: 5 }, food: { name: 'Fish', n: 5, gold: 6, keep: 100, every: 5 } };
+export const SQUAD_COST = 130, SQUADS_PER_BARRACKS = 3, MAX_BARRACKS = 2;
+export const PREP_TIME = 60, SIGHT_TIME = 40;
+export const CHOICES = {
+  raid: { ships: 3, crew: 16, west: 18, gold: 600, cannons: 2, infamy: 80 },
+  tax: { ships: 2, crew: 14, west: 12, gold: 250, cannons: 0, infamy: 45 },
+  pass: { ships: 1, crew: 11, west: 6, gold: 0, cannons: 0, infamy: 15 },
+};
+export const SHIP = { hp: 620, reload: 5, dmg: 34, range: 62, bombard: 16 };
+export const CANNON = { range: 48, dmg: 40, splash: 2.8, reload: 6.5, ship: 45 };
+// share: how much of the town they are. Happy or angry factions change the rules a little.
+export const HAPPY = 72, ANGRY = 35;
+export const FACTIONS = {
+  dockers: { name: 'Dockworkers', who: 'They haul, fish and build.', share: .4, happy: 'Working faster', angry: 'Working slowly', perk: 'Happy: work faster. Angry: work slowly.' },
+  smugglers: { name: 'Smugglers', who: 'Pirates, though they dislike the word.', share: .2, happy: 'Cheap gunpowder', angry: 'Gunpowder costs more', perk: 'Happy: cheap gunpowder. Angry: costly gunpowder.' },
+  faithful: { name: 'The Faithful', who: 'Do-gooders. They keep a list.', share: .2, happy: 'Nursing your wounded', angry: 'Not nursing your wounded', perk: 'Happy: wounded heal faster. Angry: they barely heal.' },
+  merchants: { name: 'Merchants', who: 'They count things, mostly yours.', share: .2, happy: 'Paying more for your goods', angry: 'Paying less for your goods', perk: 'Happy: goods sell for more. Angry: for less.' },
+};

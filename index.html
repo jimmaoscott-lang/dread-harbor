@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dread Harbor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"></div>
+<canvas id="over"></canvas>
+<div id="hud" hidden>
+  <div id="top"><div id="res"></div><div id="mood"></div><div id="speeds"></div></div>
+  <div id="folk" hidden></div>
+  <div id="goal"></div>
+  <div id="squads"></div>
+  <div id="barnaby" hidden><div class="face"></div><div class="bubble"><b>Barnaby</b><p></p></div></div>
+  <div id="info" hidden></div>
+  <div id="bar"></div>
+  <div id="mapbox"><canvas id="map" width="190" height="150"></canvas><button id="bell" title="Alarm bell">Ring bell</button><button class="turn" id="turnl" title="Turn the view left" aria-label="Turn the view left">↺</button><button class="turn" id="turnr" title="Turn the view right" aria-label="Turn the view right">↻</button></div>
+  <div id="toasts"></div>
+  <div id="tip" hidden></div>
+</div>
+<div id="modal"></div>
+<script src="dist/game.js"></script>
+</body>
+</html>

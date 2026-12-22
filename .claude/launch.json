@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "dread-harbor", "runtimeExecutable": "node", "runtimeArgs": ["node_modules/esbuild/bin/esbuild", "--servedir=.", "--serve=127.0.0.1:5173"], "port": 5173 }
+  ]
+}
