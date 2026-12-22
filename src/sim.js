@@ -5,7 +5,7 @@ import {
 } from './terrain.js';
 import {
   DEFS, WALL_TOP, SIZE, CANNON_DISCOUNT, PRODUCE, DISTILL, START, RUM_PRICE, EAT_PER_MIN, WAGE_PER_MIN, STIPEND_PER_MIN,
-  UNITS, SQUAD_COST, SQUADS_PER_BARRACKS, MAX_BARRACKS, FACTIONS, HAPPY, ANGRY, PREP_TIME, SIGHT_TIME, CHOICES, TRADE, SHIP, CANNON, TIMBER_DEAL, RUM_GOAL, WAVES, GOLD_GOAL, START2,
+  UNITS, SQUAD_COST, SQUADS_PER_BARRACKS, MAX_BARRACKS, FACTIONS, HAPPY, ANGRY, PREP_TIME, SIGHT_TIME, CHOICES, TRADE, SHIP, CANNON, TIMBER_DEAL, RUM_GOAL, WAVES, GOLD_GOAL, START2, LEVELS, GROW,
 } from './data.js';
 
 export const DT = .1;
@@ -23,7 +23,8 @@ export const FLANKS = {
 const LANDINGS = [shore(-13, 56, -13, 18), shore(17, 56, 17, 18), shore(-4, 50, -4, 18), shore(9, 50, 9, 18)];
 
 export class Sim {
-  constructor(seed = 11, mission = 1) {
+  constructor(seed = 11, mission = 1, level = 0) {
+    this.level = level; this.townT = 0; this.t0 = 0; this.grow = 1; this.carried = false;
     this.rs = seed >>> 0; this.mission = mission; this.side = mission === 2 ? 'north' : 'west'; this.raid = 0; this.mined = 0; this.minesLost = 0;
     this.time = 0; this.phase = 'town'; this.stage = 1; this.stageT = 0;
     this.res = { ...START }; this.morale = 60; this.moraleWhy = [];
@@ -49,12 +50,27 @@ export class Sim {
     for (let i = 0; i < 5; i++) this.addVillager(rr(this, -6, 10), rr(this, 10, 20));
     const b = this.buildings.find(b => b.type === 'barracks'); this.spawnSquad('musketeer', b); this.spawnSquad('cutlass', b); this.events = [];
   }
+  // Open the next mission in the town the last one ended with
+  static carry(d, level = 0) {
+    const s = Sim.load(d); s.level = level; s.mission = 2; s.side = 'north'; s.carried = true; s.t0 = s.time; s.over = false; s.result = null; s.phase = 'town'; s.stage = 1; s.choice = null;
+    s.raid = s.mined = s.minesLost = s.deaths = s.kills = s.enemyTotal = s.siegeT = s.stageT = s.townT = s.timer = s.grief = s.unpaid = s.starving = 0; s.infamy = 25; s.stats = { built: 0, lost: 0 };
+    s.bell = s.retreating = s.sighted = s.westSpotted = s.westSpawned = s.dockLanded = s.firstShot = s.usedMilitia = false; s.ships = []; s.boats = []; s.balls = []; s.freeSquads = true; s.policy ||= 'half';
+    for (const q of [...s.squads]) if (q.type === 'militia') s.disband(q);
+    s.units = s.units.filter(u => u.side === 'p' && u.hp > 0); for (const u of s.units) { u.hp = u.max; u.tgt = null; }
+    for (const b of s.buildings) b.fire = 0; for (const v of s.villagers) { if (v.inside) { v.inside = false; v.x = v.px = v.wx = FRONT.x + v.jx * 3; v.z = v.pz = v.wz = FRONT.z + v.jz; } v.hp = 30; }
+    for (const q of s.squads) { q.morale = 100; q.routed = false; q.attack = null; while (q.units.length < UNITS[q.type].size) { const a = q.units[0]; q.units.push(s.addUnit(q.type, 'p', a.x + rr(s, -1, 1), a.z + rr(s, -1, 1), q)); } s.orderMove(q, q.dest.x, q.dest.z); } // new recruits fill the gaps
+    for (const t of ['musketeer', 'cutlass']) if (s.squads.length < 2) s.spawnSquad(t, { ...FRONT, d: 4 });
+    for (const k in START2) s.res[k] = Math.max(s.res[k], START2[k]); // never worse off than the ready-made town
+    s.grow = 1 + Math.min(GROW.max, s.count('cannon', false) * GROW.tower + Math.max(0, s.squads.length - 2) * GROW.squad + Math.max(0, s.res.gold - START2.gold) * GROW.gold); s.events = []; return s;
+  }
   // ---------- saving: everything here is plain data except a few caches ----------
   save() { return structuredClone({ ...this, events: [], fields: null, rmap: null }); }
-  static load(d) { const s = Object.assign(Object.create(Sim.prototype), structuredClone(d)); s.fields = new Map(); s.rmap = undefined; for (const b of s.buildings) delete b.cleared; return s; }
+  static load(d) { const s = Object.assign(Object.create(Sim.prototype), structuredClone(d)); s.fields = new Map(); s.rmap = undefined; s.level ??= 0; s.townT ??= 0; s.t0 ??= 0; s.grow ??= 1; for (const b of s.buildings) delete b.cleared; return s; }
   emit(type, data = {}) { this.events.push({ type, ...data }); }
   say(text, tone = 'info', at) { this.emit('toast', { text, tone, at }); }
 
+  get moreShips() { return this.L.ships[this.mission - 1]; }
+  get L() { return LEVELS[this.level]; }
   // ---------- grid ----------
   cellsOf(x, z, w, d) {
     const out = [];
@@ -68,7 +84,7 @@ export class Sim {
   }
   cost(type) {
     const D = DEFS[type];
-    return { gold: D.gold - (type === 'cannon' && this.res.cannons > 0 ? CANNON_DISCOUNT : 0), timber: D.timber };
+    return { gold: D.gold + (type === 'cannon' ? this.L.tower * this.count('cannon', false) - (this.res.cannons > 0 ? CANNON_DISCOUNT : 0) : 0), timber: D.timber };
   }
   canPlace(type, x, z, rot = 0, ignoreCost = false) {
     const f = this.footprint(type, x, z, rot), cells = this.cellsOf(f.x, f.z, f.w, f.d), no = reason => ({ ok: false, reason, ...f });
@@ -135,7 +151,7 @@ export class Sim {
   }
   addBuilding(type, x, z, rot, done = false) {
     const f = this.footprint(type, x, z, rot), D = DEFS[type];
-    const b = { id: this.nextId++, type, rot, ...f, hp: done ? D.hp : D.hp * .3, max: D.hp, progress: done ? 1 : 0, done, want: D.workers || 0, q: this.quality(type, f.x, f.z), rum: 0, cd: 0, fire: 0, y: 0 };
+    const b = { id: this.nextId++, type, rot, ...f, hp: done ? D.hp : D.hp * .3, max: D.hp, progress: done ? 1 : 0, done, want: D.workers || 0, q: this.quality(type, f.x, f.z), rum: 0, made: 0, cd: 0, fire: 0, y: 0 };
     b.cells = this.cellsOf(b.x, b.z, b.w, b.d);
     b.y = Math.max(...b.cells.map(c => CH[c])); if (type === 'wall') b.y = Math.round(b.y * 2) / 2;
     b.cells.forEach((c, i) => { this.occ[c] = b.id; this.kind[c] = type === 'wall' ? WALL : type === 'gate' ? (i === 1 ? GATE : WALL) : type === 'plantation' ? FIELD : BUILDING; });
@@ -294,12 +310,12 @@ export class Sim {
     if (P) {
       if (v.state === 0 && this.goto(v, b, pace)) { v.state = 1; v.t = P.t / (b.type === 'goldmine' ? 1 : b.q) * rr(this, .85, 1.15); }
       else if (v.state === 1) { v.act = b.type === 'lumber' ? 'chop' : b.type === 'fishing' ? 'fish' : 'chop'; v.yaw = Math.atan2(b.x - v.x, b.z - v.z); if (v.t <= 0) { v.state = 2; v.carry = P.res; v.carryN = b.type === 'goldmine' ? Math.round(P.n * b.q) : P.n; } }
-      else if (v.state === 2 && this.goto(v, this.dock, pace)) { R[P.res] += v.carryN; if (P.res === 'gold') this.mined += v.carryN; this.emit('float', { x: v.x, z: v.z, text: `+${v.carryN} ${P.res}`, res: P.res }); v.carry = null; v.state = 0; }
+      else if (v.state === 2 && this.goto(v, this.dock, pace)) { R[P.res] += v.carryN; b.made = (b.made || 0) + v.carryN; if (P.res === 'gold') this.mined += v.carryN; this.emit('float', { x: v.x, z: v.z, text: `+${v.carryN} ${P.res}`, res: P.res }); v.carry = null; v.state = 0; }
     } else if (b.type === 'distillery') {
       if (v.state === 0 && this.goto(v, this.dock, pace)) { if (R.sugar >= DISTILL.n) { R.sugar -= DISTILL.n; v.carry = 'sugar'; v.carryN = DISTILL.n; v.state = 1; } else v.act = 'wait'; }
       else if (v.state === 1 && this.goto(v, b, pace)) { v.state = 2; v.carry = null; v.t = DISTILL.t; }
       else if (v.state === 2) { v.act = 'hammer'; v.yaw = Math.atan2(b.x - v.x, b.z - v.z); b.busy = 1; if (v.t <= 0) { v.state = 3; v.carry = 'rum'; v.carryN = DISTILL.n; } }
-      else if (v.state === 3 && this.goto(v, this.dock, pace)) { R.rum += DISTILL.n; this.rumMade += DISTILL.n; if (this.rumMade === DISTILL.n) this.say('First rum on the dock!', 'good', DOCK); this.emit('float', { x: v.x, z: v.z, text: `+${DISTILL.n} rum`, res: 'rum' }); v.carry = null; v.state = 0; }
+      else if (v.state === 3 && this.goto(v, this.dock, pace)) { R.rum += DISTILL.n; this.rumMade += DISTILL.n; b.made = (b.made || 0) + DISTILL.n; if (this.rumMade === DISTILL.n) this.say('First rum on the dock!', 'good', DOCK); this.emit('float', { x: v.x, z: v.z, text: `+${DISTILL.n} rum`, res: 'rum' }); v.carry = null; v.state = 0; }
     } else if (b.type === 'tavern') {
       if (v.state === 0) { if (b.rum < 6 && R.rum >= 2 && (this.policy === 'pour' || this.policy === 'half')) { if (this.goto(v, this.dock, pace)) { const n = Math.min(4, R.rum); R.rum -= n; v.carry = 'rum'; v.carryN = n; v.state = 1; } } else this.goto(v, b, pace); }
       else if (v.state === 1 && this.goto(v, b, pace)) { b.rum += v.carryN; v.carry = null; v.state = 0; }
@@ -324,7 +340,7 @@ export class Sim {
       if (R.rum > keep && this.phase !== 'siege') { R.rum--; R.gold += this.rumPrice; this.rumSold++; if (this.rumSold % 3 === 0) this.emit('float', { x: DOCK.x, z: 44, text: `+${this.rumPrice * 3} gold`, res: 'gold' }); }
     }
     if (this.phase !== 'siege') for (const k in TRADE) { const T = TRADE[k]; if (this.selling[k] && R[k] >= T.keep + T.n && this.every('trade' + k, T.every)) { const g = this.cratePrice(k); R[k] -= T.n; R.gold += g; this.traded += g; this.emit('float', { x: DOCK.x + (k === 'food' ? 3 : -3), z: 44, text: `+${g} gold`, res: 'gold' }); } }
-    for (const b of this.buildings) if (b.type === 'tavern' && b.rum > 0 && (this.acc['tav' + b.id] = (this.acc['tav' + b.id] || 0) + DT) > 9) { this.acc['tav' + b.id] = 0; b.rum--; }
+    for (const b of this.buildings) if (b.type === 'tavern' && b.rum > 0 && (this.acc['tav' + b.id] = (this.acc['tav' + b.id] || 0) + DT) > 9) { this.acc['tav' + b.id] = 0; b.rum--; b.made = (b.made || 0) + 1; }
     const regs = this.squads.filter(s => s.type !== 'militia').length;
     if (regs) { const w = regs * WAGE_PER_MIN / 60 * DT; if (R.gold >= w) { R.gold -= w; this.unpaid = Math.max(0, this.unpaid - DT); } else this.unpaid += DT; }
     if (pop < this.housing && this.morale > 35 && R.food > 5 && this.phase !== 'siege' && this.every('arrive', 11)) { this.addVillager(DOCK.x + rr(this, -1, 1), 46); this.emit('float', { x: DOCK.x, z: 46, text: 'New arrival', res: 'pop' }); }
@@ -400,7 +416,7 @@ export class Sim {
   get rumPrice() { return RUM_PRICE + (this.factions.merchants >= HAPPY ? 2 : this.factions.merchants <= ANGRY ? -2 : 0); }
   get regulars() { return this.squads.filter(s => s.type !== 'militia').length; }
   addUnit(type, side, x, z, sq) {
-    const U = UNITS[type], u = { id: this.nextId++, type, side, x, z, px: x, pz: z, y: groundY(x, z), yaw: 0, hp: U.hp, max: U.hp, sq, cd: rr(this, 0, 1.5), mcd: 0, tgt: null, think: rr(this, 0, .5), jx: rr(this, -.6, .6), jz: rr(this, -.6, .6), act: '', at: false };
+    const U = UNITS[type], hp = U.hp * (side === 'e' ? this.L.hp : 1), u = { id: this.nextId++, type, side, x, z, px: x, pz: z, y: groundY(x, z), yaw: 0, hp, max: hp, sq, cd: rr(this, 0, 1.5), mcd: 0, tgt: null, think: rr(this, 0, .5), jx: rr(this, -.6, .6), jz: rr(this, -.6, .6), act: '', at: false };
     this.units.push(u); return u;
   }
   spawnSquad(type, b, men) {
@@ -593,7 +609,7 @@ export class Sim {
   sendOff(s) { const a = FLANKS[s.grp]?.away || [0, 110]; s.state = 'leave'; s.tx = s.x + a[0]; s.tz = s.z + a[1]; }
   // still sneaking up: not shown on the small map yet
   hidden(o) { return o.grp && o.grp !== 'dock' && !this.westSpotted; }
-  spawnShip(x, z, tx, tz, crew, landings, grp) { this.ships.push({ id: this.nextId++, x, z, px: x, pz: z, tx, tz, hp: SHIP.hp, max: SHIP.hp, crew, landings, grp, state: 'sail', t: 0, cd: 2 + this.rnd() * 3, launch: 0, yaw: Math.atan2(tx - x, tz - z), vx: 0, vz: 0 }); this.enemyTotal += crew; }
+  spawnShip(x, z, tx, tz, crew, landings, grp) { this.ships.push({ id: this.nextId++, x, z, px: x, pz: z, tx, tz, hp: SHIP.hp * this.L.hull, max: SHIP.hp * this.L.hull, crew, landings, grp, state: 'sail', t: 0, cd: 2 + this.rnd() * 3, launch: 0, yaw: Math.atan2(tx - x, tz - z), vx: 0, vz: 0 }); this.enemyTotal += crew; }
   updateShips() {
     for (const s of [...this.ships]) {
       s.px = s.x; s.pz = s.z; s.vx = s.vz = 0;
@@ -641,7 +657,12 @@ export class Sim {
   }
   startNow() { if (this.phase === 'prep') { this.timer = Math.min(this.timer, 3); } }
   // what is coming in this attack, whichever mission it is
-  get wave() { if (this.mission === 2) return WAVES[this.raid]; const C = CHOICES[this.choice]; return { ships: C.ships, crew: C.crew, flank: 1, flankCrew: C.west, flankAt: 78 }; }
+  get wave() {
+    const k = this.L.crew * this.grow, more = this.moreShips + (this.grow >= GROW.ship ? 1 : 0), C = CHOICES[this.choice], w = this.mission === 2 ? WAVES[this.raid] : { ships: C.ships, crew: C.crew, flank: 1, flankCrew: C.west, flankAt: 78 };
+    return { ...w, ships: w.ships && w.ships + more, crew: Math.round(w.crew * k), flank: w.flank > 1 ? w.flank + this.moreShips : w.flank, flankCrew: Math.round(w.flankCrew * k) };
+  }
+  // seconds until Spain attacks anyway, or null when they wait for the gold
+  get patience() { return this.mission === 2 && this.L.wait ? Math.max(0, this.L.wait + (this.raid ? 0 : 120) - this.townT) : null; }
   get night() { return this.mission === 2 && !!this.wave?.night && (this.phase === 'prep' || this.phase === 'siege'); }
   westTower() { return this.buildings.some(b => b.type === 'watchtower' && b.done && dist(b, FLANKS[this.side].at) < 38); }
   spotWest(early) {
@@ -650,7 +671,7 @@ export class Sim {
   }
   updateMission() {
     if (this.phase === 'town' && this.mission === 2) {
-      if (this.mined >= this.wave.at && this.has('goldmine')) { this.phase = 'prep'; this.timer = PREP_TIME; this.infamy = this.wave.infamy; this.sighted = this.westSpotted = this.westSpawned = this.dockLanded = this.firstShot = false; this.emit('warn', { raid: this.raid }); this.emit('music', { name: 'tense' }); }
+      this.townT += DT; if ((this.mined >= this.wave.at && this.has('goldmine')) || this.patience === 0) { this.phase = 'prep'; this.timer = PREP_TIME; this.infamy = this.wave.infamy; this.sighted = this.westSpotted = this.westSpawned = this.dockLanded = this.firstShot = false; this.emit('warn', { raid: this.raid }); this.emit('music', { name: 'tense' }); }
     } else if (this.phase === 'town') {
       if (this.stage === 1 && this.has('fishing') && this.has('lumber') && this.has('shack', 5)) { this.stage = 2; this.emit('stage', { n: 2 }); }
       if (this.stage === 2) {
@@ -675,20 +696,20 @@ export class Sim {
       }
       const foes = this.units.filter(u => u.side === 'e').length, aboard = this.boats.length + this.ships.filter(s => s.crew > 0).length;
       if (!this.retreating && this.westSpawned && !aboard && (foes <= Math.max(1, Math.floor(this.enemyTotal * .13)) || this.siegeT > 540)) { this.retreating = true; this.say('They are running for the boats!', 'good'); this.emit('sfx', { name: 'cheer' }); }
-      if (this.retreating && !foes && this.mission === 2 && this.raid < WAVES.length - 1) this.repelled();
+      if (this.retreating && !foes && this.mission === 2 && (this.raid < WAVES.length - 1 || this.mined < GOLD_GOAL)) this.repelled();
       else if (this.retreating && !foes) { this.bell = false; this.finish(true, 'Spain retreats. You had it under control the whole time, obviously.'); }
     }
     if (this.morale <= 1 && !this.over) this.finish(false, 'The villagers put you back in the rowboat. They kept the hat.');
   }
   // one attack beaten, more to come: back to running the town
   repelled() {
-    this.bell = this.retreating = false; this.phase = 'town'; this.raid++; this.stage = this.raid + 1; for (const s of this.ships) if (s.hp > 0) this.sendOff(s);
-    this.emit('repelled', { raid: this.raid }); this.emit('music', { name: 'calm' });
+    this.bell = this.retreating = false; this.phase = 'town'; this.townT = 0; const again = this.raid === WAVES.length - 1; if (!again) this.raid++; this.stage = this.raid + 1; for (const s of this.ships) if (s.hp > 0) this.sendOff(s);
+    this.emit('repelled', { raid: this.raid, again }); this.emit('music', { name: 'calm' });
   }
   beginSiege() {
     const C = this.wave; this.phase = 'siege'; this.siegeT = 0; this.enemyTotal = 0; this.emit('siege');
     if (this.sighted) { this.bell = true; this.emit('sfx', { name: 'bell' }); }
-    const xs = !C.ships ? [] : C.ships === 1 ? [3] : C.ships === 2 ? [-12, 18] : [-19, 3, 25];
+    const xs = !C.ships ? [] : C.ships === 1 ? [3] : C.ships === 2 ? [-12, 18] : C.ships === 3 ? [-19, 3, 25] : [-30, -9, 12, 33];
     xs.forEach((x, i) => this.spawnShip(x * 1.6, 175 + i * 7, x, 69 + (i % 2) * 3, C.crew, LANDINGS.slice(i % 2, i % 2 + 3), 'dock'));
   }
   toggleBell() { this.bell = !this.bell; this.emit('sfx', { name: this.bell ? 'bell' : 'done' }); }
@@ -701,7 +722,8 @@ export class Sim {
     const c = (t, n, w) => ({ text: w, done: this.has(t, n), n: Math.min(n, this.count(t)), of: n });
     if (this.mission === 2 && this.phase === 'town') {
       const dug = { text: `Dig up ${GOLD_GOAL} gold`, done: this.mined >= GOLD_GOAL, n: Math.min(GOLD_GOAL, this.mined), of: GOLD_GOAL };
-      return this.raid === 0 ? { title: 'Strike gold', list: [c('goldmine', 1, 'Open a gold mine'), { text: 'Get the first gold to the dock', done: this.mined >= WAVES[0].at, n: Math.min(WAVES[0].at, this.mined), of: WAVES[0].at }] } : { title: 'Fill the vault', list: [dug, { text: 'Guard the mine and the harbor', done: false }] };
+      const p = this.patience, late = p === null ? [] : [{ text: `Spain comes in ${Math.floor(p / 60)}:${String(Math.floor(p % 60)).padStart(2, '0')}, or sooner`, done: false }];
+      return this.raid === 0 ? { title: 'Strike gold', list: [c('goldmine', 1, 'Open a gold mine'), { text: 'Get the first gold to the dock', done: this.mined >= WAVES[0].at, n: Math.min(WAVES[0].at, this.mined), of: WAVES[0].at }, ...late] } : { title: 'Fill the vault', list: [dug, { text: 'Guard the mine and the harbor', done: false }, ...late] };
     }
     if (this.mission === 2 && this.phase === 'prep') return { title: this.raid === 0 ? 'Night raid' : this.raid === 1 ? 'They want the gold' : 'The treasure fleet', list: [{ text: `North beach: ${this.wave.flank} ship${this.wave.flank > 1 ? 's' : ''}`, done: false }, ...(this.wave.ships ? [{ text: `Harbor: ${this.wave.ships} ship${this.wave.ships > 1 ? 's' : ''}`, done: false }] : []), { text: 'A squad near the mine', done: this.squads.some(s => s.dest && s.dest.z < -18) }] };
     if (this.phase === 'town' && this.stage === 1) return { title: 'Get them fed', list: [c('fishing', 1, 'Build a fishing hut'), c('lumber', 1, 'Build a lumber camp'), c('shack', 5, 'Have five shacks')] };

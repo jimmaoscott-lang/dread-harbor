@@ -67,6 +67,20 @@ The alarm bell and early warning reach the north only through a watchtower. More
 
 Games save on their own, in the browser, every 15 seconds and when you leave.
 
+## Levels
+- **Deckhand:** the original balance.
+- **Captain:** 30% bigger crews, tougher men and ships, an extra ship for the big Mission 2 attacks, and each cannon tower costs 25 gold more than the last. In Mission 2 Spain stops waiting for the gold after about 5 minutes.
+- **Dread Pirate:** more of all of it, an extra ship in Mission 1 too, and only about 4 minutes of patience.
+
+In Mission 2, if the fleet is beaten before 2,000 gold is dug, it comes back until the vault is full.
+
+## Your island carries over
+Winning a mission keeps the town, people, stores and squads. Mission 2 opens in that same town (or, by choice, a ready-made one). Squads are topped up to full, and stores are never lower than the ready-made town's.
+
+Spain sizes up what you bring: each cannon tower adds 3.5% to their crews, each squad past two adds 5%, and spare gold adds a little, up to 90% more. Past 45% they also send an extra ship in the big attacks.
+
+**Planned:** a new island each chapter, bringing along your best squad and some gold.
+
 ## Teaching prompts
 Barnaby, the last governor's nervous assistant, teaches Mission 1.
 - One short prompt at a time, when it is needed, with the relevant button or spot glowing

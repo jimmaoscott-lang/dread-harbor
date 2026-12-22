@@ -17,7 +17,7 @@ Double-click `index.html` (Chrome or Edge). No install or internet needed.
 - `npm run test:controls` checks every mouse control and the resource map in a real browser
 - `node tests/matrix.mjs v` prints the balance table
 - `node tests/browser.mjs raid` (or `tax`, `pass`) plays the mission in a real browser with mouse and keyboard
-- `npm run test:mission2` plays Mission 2 in a real browser, saving and loading included; `node tests/matrix2.mjs` prints its balance table
+- `npm run test:mission2` plays Mission 2 in a real browser, saving, loading and the carried-over island included; `node tests/journey.mjs` plays both missions in a row with simulated players; `node tests/matrix2.mjs` prints its balance table
 
 ## Where things are
 - `src/data.js`: every balance number

@@ -51,6 +51,14 @@ export const WAVES = [
   { at: GOLD_GOAL, ships: 2, crew: 18, flank: 2, flankCrew: 17, flankAt: 40, infamy: 95 },
 ];
 export const START2 = { gold: 420, timber: 130, food: 140, sugar: 0, rum: 6, powder: 10, cannons: 0 };
+// Difficulty. ships: extra warships in Mission 1 and Mission 2. tower: extra gold for each cannon tower you already have. wait: seconds before Spain stops waiting for the gold (Mission 2).
+export const LEVELS = [
+  { name: 'Deckhand', desc: 'Learn the ropes.', crew: 1, ships: [0, 0], hp: 1, hull: 1, tower: 0, wait: 0 },
+  { name: 'Captain', desc: 'Bigger attacks. Spain will not wait.', crew: 1.3, ships: [0, 1], hp: 1.15, hull: 1.35, tower: 25, wait: 330 },
+  { name: 'Dread Pirate', desc: 'They send everyone. Good luck.', crew: 1.6, ships: [1, 1], hp: 1.3, hull: 1.7, tower: 45, wait: 250 },
+];
+// How much a carried-over town scares Spain: bigger attacks for every tower, extra squad and bag of gold you bring.
+export const GROW = { tower: .035, squad: .05, gold: 1 / 12000, max: .9, ship: 1.45 };
 export const SHIP = { hp: 620, reload: 5, dmg: 34, range: 62, bombard: 16 };
 export const CANNON = { range: 48, dmg: 40, splash: 2.8, reload: 6.5, ship: 45 };
 // share: how much of the town they are. Happy or angry factions change the rules a little.
