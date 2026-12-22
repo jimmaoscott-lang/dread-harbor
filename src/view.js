@@ -15,6 +15,7 @@ const M4 = THREE.Matrix4, V3 = THREE.Vector3;
 const LOOK = {
   villager: [['#c8453a', '#e8dcc0', '#3f6f9e', '#d9a441', '#5a8a4a'], 'straw'],
   musketeer: [['#1f8f8a'], 'tricorn', 'musket'], cutlass: [['#b3282d'], 'bandana', 'cutlass'], militia: [['#8a6a3c'], 'straw', 'fork'],
+  rat: [['#2c2836'], 'hood'],
   marine: [['#f4e7b0'], 'shako', 'musket'], sailor: [['#e9eef5'], 'cap', 'cutlass'],
 };
 
@@ -145,7 +146,7 @@ export class View {
   // forget the last game's buildings and people before showing another
   reset(sim) {
     for (const M of [this.meshes, this.shipM, this.boatM]) { for (const g of M.values()) { this.scene.remove(g); if (g.scaf) this.scene.remove(g.scaf); } M.clear(); }
-    for (const g of [...this.rubbles, ...this.beached]) this.scene.remove(g); this.rubbles = []; this.beached = []; this.corpses = []; this.eye = null; this.resKey = null; for (const m of this.oreM) m.visible = sim.mission === 2;
+    for (const g of [...this.rubbles, ...this.beached]) this.scene.remove(g); this.rubbles = []; this.beached = []; this.corpses = []; this.eye = null; this.resKey = null; for (const m of this.oreM) m.visible = sim.mission >= 2;
   }
   plants() { this.palmM = this.scatter(palm, PALMS); this.treeM = this.scatter(tree, TREES, MAT1); }
   clearTrees(b) {
@@ -169,7 +170,7 @@ export class View {
       head: part(k => { k.add(new THREE.SphereGeometry(.17, 9, 7), '#d19a6c', 0, .95, 0); }),
       leg: part(k => k.box(.13, .38, .15, '#4b3a30', 0, -.36, 0), 440), arm: part(k => { k.box(.1, .34, .12, '#fff', 0, -.33, 0, 0, 0, 0, 0); k.box(.1, .09, .11, '#d19a6c', 0, -.41, 0); }, 440, true),
       straw: part(k => { k.cyl(.31, .31, .04, '#e3c474', 0, 1.03, 0, 10); k.cyl(.11, .17, .16, '#e3c474', 0, 1.05, 0, 8); }), tricorn: part(k => { k.add(new THREE.CylinderGeometry(.32, .24, .1, 3), '#1d1b22', 0, 1.07, 0, 0, Math.PI); k.cyl(.12, .17, .12, '#1d1b22', 0, 1.08, 0, 8); }),
-      bandana: part(k => { k.add(new THREE.SphereGeometry(.185, 9, 5, 0, 6.3, 0, 1.4), '#e8b62e', 0, .98, 0); k.box(.08, .16, .05, '#e8b62e', .05, .82, -.17); }), shako: part(k => { k.cyl(.19, .17, .27, '#27366b', 0, 1.02, 0, 9); k.cyl(.2, .2, .04, '#e8c34a', 0, 1.27, 0, 9); k.cyl(.03, .05, .16, '#d3202c', 0, 1.3, 0, 5); }), cap: part(k => { k.cyl(.2, .17, .1, '#d3202c', 0, 1.05, 0, 9); }),
+      hood: part(k => { k.add(new THREE.ConeGeometry(.27, .5, 8), '#2c2836', 0, 1.02, -.03); k.cyl(.2, .36, .5, '#2c2836', 0, .34, -.02, 8); }, 4), bandana: part(k => { k.add(new THREE.SphereGeometry(.185, 9, 5, 0, 6.3, 0, 1.4), '#e8b62e', 0, .98, 0); k.box(.08, .16, .05, '#e8b62e', .05, .82, -.17); }), shako: part(k => { k.cyl(.19, .17, .27, '#27366b', 0, 1.02, 0, 9); k.cyl(.2, .2, .04, '#e8c34a', 0, 1.27, 0, 9); k.cyl(.03, .05, .16, '#d3202c', 0, 1.3, 0, 5); }), cap: part(k => { k.cyl(.2, .17, .1, '#d3202c', 0, 1.05, 0, 9); }),
       musket: part(k => { k.box(.05, .07, .95, '#6b4529', 0, 0, .1); k.cyl(.02, .025, .8, '#33343a', 0, -.4, .55, 6, Math.PI / 2); }), cutlass: part(k => { k.box(.035, .08, .62, '#dfe5ea', 0, 0, .36); k.box(.12, .12, .05, '#d9a441', 0, -.02, .05); }), fork: part(k => { k.box(.04, .04, 1.2, '#8a5a30', 0, 0, .3); for (const x of [-.09, 0, .09]) k.box(.02, .02, .25, '#555', x, 0, 1); }),
       hammer: part(k => { k.box(.04, .04, .45, '#8a5a30', 0, 0, .2); k.box(.18, .1, .1, '#777c84', 0, -.03, .42); }), rod: part(k => k.box(.025, .025, 1.5, '#8a5a30', 0, 0, .7), 40),
       rum: part(k => { k.cyl(.19, .19, .42, '#8a5a30', 0, -.21, 0, 9); k.cyl(.205, .205, .05, '#3b3230', 0, .08, 0, 9); k.cyl(.205, .205, .05, '#3b3230', 0, -.13, 0, 9); }), sugar: part(k => k.add(new THREE.SphereGeometry(.24, 7, 5).scale(1.2, .8, 1), '#f1e8d2', 0, 0, 0)), timber: part(k => { for (const x of [-.12, .1]) k.add(new THREE.CylinderGeometry(.09, .09, 1.1, 7), '#9a6a3a', x, 0, 0, Math.PI / 2); }), gold: part(k => { k.box(.42, .22, .32, '#7d5230', 0, -.12, 0); for (const [x, z] of [[-.1, 0], [.09, .05], [0, -.07]]) k.add(new THREE.DodecahedronGeometry(.11, 0), '#ffc93a', x, .13, z); }), fruit: part(k => { k.box(.42, .2, .3, '#a87a44', 0, -.12, 0); for (const x of [-.12, 0, .12]) k.add(new THREE.ConeGeometry(.06, .34, 5), '#f7d23e', x, .1, 0, 1.2); }), food: part(k => { k.box(.42, .2, .3, '#a87a44', 0, -.12, 0); for (const x of [-.1, .08]) k.add(new THREE.ConeGeometry(.07, .34, 4), '#a9c4d4', x, .1, 0, 1.3); }),
@@ -342,6 +343,7 @@ export class View {
   }
   syncPeople(sim, a, dt, ui) {
     for (const k in this.P) this.P[k].count = 0; let r = 0, f = 0; const o = this.obj, sel = ui?.selected;
+    if (sim.rat) { const r = sim.rat; this.person('rat', r, lerp(r.px, r.x, a), sim.topY(r.x, r.z), lerp(r.pz, r.z, a), r.yaw); }
     for (const v of sim.villagers) if (!v.inside) this.person('villager', v, lerp(v.px, v.x, a), v.y, lerp(v.pz, v.z, a), v.yaw);
     for (const u of sim.units) {
       const x = lerp(u.px, u.x, a), z = lerp(u.pz, u.z, a), at = () => { o.position.set(x, u.y + .12, z); o.rotation.set(0, 0, 0); o.scale.setScalar(1.6); o.updateMatrix(); return o.matrix; };

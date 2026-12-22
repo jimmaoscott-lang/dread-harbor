@@ -63,7 +63,13 @@ Without a watchtower, the first clue is a cannonball.
 
 The alarm bell and early warning reach the north only through a watchtower. More than two mines upsets the Faithful.
 
-**Still to build (part 2):** the spy. One faction, different each time, sets fires, steals gunpowder and opens gates. Collect clues, accuse, and if right, feed Spain a false landing spot.
+## Mission 3: Smoke Out the Rat
+Starts on the island Mission 2 was won with, or a ready-made town. One faction, different every game, hides a traitor.
+- **The rat:** a hooded figure sneaks out every minute or so and starts a fire, wrecks a cannon tower, steals gold, or ruins powder or food. Soldiers and watchtowers spot them. Click them to send the nearest squad.
+- **Clues:** each strike leaves a gold question mark for 100 seconds. Catching the rat in the act gives a clue that is always true. Every clue fits two factions. Captain plants 20% false ones, Dread Pirate 30%.
+- **Accusing:** the notebook needs three clues. Wrong: that faction is furious and Spain comes a minute sooner. Right: you choose where the whole fleet lands, with 100 seconds to prepare.
+- **Attacks:** a night raid on whichever beach is less guarded, then the armada. With the traitor loose it lands on all three sides; with them caught, on one.
+- **Medal:** Elementary, for no wrong guesses.
 
 Games save on their own, in the browser, every 15 seconds and when you leave.
 

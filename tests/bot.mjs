@@ -1,5 +1,6 @@
 // Simulated players. They only use actions a real player has.
 import { Sim, DT, WEST_LANDING } from '../src/sim.js';
+import { chase, collect, tally, canAccuse, accuse } from '../src/rat.js';
 import { TREES, H } from '../src/terrain.js';
 
 export function near(sim, type, x, z, rot = 0, R = 26) {
@@ -72,4 +73,26 @@ export function play2({ skill = 'good', seed = 11, level = 0, from = null, limit
     }
   }
   return { sim: s, won: s.phase === 'won', time: s.time, summary: `L${level} ${skill}/${vein}#${seed}: ${s.phase} grow=${s.grow.toFixed(2)} t=${Math.round(s.time - s.t0)} raid=${s.raid} mined=${s.mined} [${marks.join(' ')}] kills=${s.kills} deaths=${s.deaths} minesLost=${s.minesLost} towers=${s.count('cannon')} lostB=${s.stats.lost} mansion=${Math.round(s.buildings.find(b => b.type === 'mansion')?.hp || 0)} squads=${s.squads.length} morale=${Math.round(s.morale)} gold=${Math.round(s.res.gold)} pop=${s.villagers.length}/${s.housing} idle=${s.jobless} ${s.moraleWhy.map(w => w.join(' ')).join(', ')}` };
+}
+// Mission 3. 'idle' does nothing; 'novice' guards the harbor and ignores the rat; 'soldier' also ignores it but defends all three beaches;
+// 'detective' picks up clues, chases, accuses the best fit, and lays the trap where the towers are; 'guesser' accuses at random.
+export function play3({ skill = 'detective', seed = 11, level = 0, from = null, limit = 2400 } = {}) {
+  const s = from ? Sim.carry(from, level, 3) : new Sim(seed, 3, level), marks = [], can = skill === 'detective' || skill === 'guesser'; s.setSelling('timber', true); s.setSelling('food', true); let next = 0, was = '', chased = 0;
+  const war = skill === 'idle' ? [] : skill === 'novice' ? [['cannon', 2, 20], ['barracks', 34, 16]] : skill === 'soldier' ? [['barracks', 34, 16], ['cannon', 12, -26], ['cannon', -50, 4], ['cannon', 2, 20], ['cannon', 18, -26], ['cannon', -50, 18], ['cannon', 20, 26]] : [['barracks', 34, 16], ['cannon', 2, 20], ['cannon', 20, 26], ['cannon', -50, 4], ['cannon', -16, 26]];
+  while (!s.over && s.time - s.t0 < limit) {
+    s.tick(); for (const e of s.drain()) if (['sabotage', 'foiled', 'wrong', 'trap', 'warn', 'repelled'].includes(e.type)) marks.push(e.type[0] + Math.round(s.time - s.t0));
+    if (s.phase === 'offer') { const g = k => s.guard(k).towers * 10 + s.guard(k).men; s.setTrap(['dock', 'west', 'north'].sort((a, b) => g(b) - g(a))[0]); }
+    if (s.time < next) continue; next = s.time + 1.5; if (skill === 'idle') continue;
+    if (can) {
+      if (s.rat?.seen && s.rat.id !== chased) { chased = s.rat.id; chase(s); } for (const c of s.clues) if (c.t < 92) { collect(s, c.id); break; }
+      if (!canAccuse(s)) { const T = tally(s), K = Object.keys(T).filter(k => !s.wrong.includes(k)).sort((a, b) => T[b] - T[a]); if (skill === 'guesser' || T[K[0]] - T[K[1]] >= (level ? 2 : 1)) accuse(s, skill === 'guesser' ? K[Math.floor(seed / 7) % K.length] : K[0]); }
+    }
+    if (war.length) { const [t, x, z] = war[0]; if (near(s, t, x, z).ok) war.shift(); }
+    if (s.res.powder < 40 && s.res.gold > 60) s.buyPowder(); if (war.length && s.res.timber < 35 && s.res.gold > 215) s.buyTimber(); if (s.phase === 'town') s.repairAll(); if (s.regulars < s.capacity && s.res.gold > 170) s.hire(s.regulars % 2 ? 'cutlass' : 'musketeer');
+    const key = s.phase + s.raid + s.squads.length + s.side; if (key !== was && s.phase !== 'siege') { was = key; const P = { dock: [2, 24], west: [-54, 8], north: [12, -34] }, L = s.phase === 'prep' ? (s.trapAt ? [s.trapAt] : s.raid === 0 ? [s.side, s.side, 'dock'] : skill === 'soldier' ? ['dock', 'west', 'north'] : ['dock', 'dock', 'west']) : ['dock']; s.squads.forEach((q, i) => { if (q.id === s.chaser) return; const [x, z] = skill === 'novice' ? P.dock : P[L[i % L.length]]; s.orderMove(q, x + (i % 3 - 1) * 5, z + Math.floor(i / 3) * 3); s.setFallback(q, 25, 0); s.setStance(q, q.type === 'musketeer' ? 'hold' : 'defend'); q.placed = true; }); }
+    if (s.phase === 'siege' && s.enemiesOnIsland) for (const q of s.squads) if (!q.routed && s.time > (q.next || 0) && !s.units.some(u => u.side === 'e' && Math.hypot(u.x - q.cx, u.z - q.cz) < 18)) {
+      const foe = s.units.filter(u => u.side === 'e' && !s.hidden(u)).sort((a, b) => Math.hypot(a.x - q.cx, a.z - q.cz) - Math.hypot(b.x - q.cx, b.z - q.cz))[0]; if (foe && s.siegeT > (s.raid && !s.trapAt ? 75 : 25)) { s.orderMove(q, foe.x, foe.z); q.next = s.time + 6; }
+    }
+  }
+  return { sim: s, won: s.phase === 'won', summary: `L${level} ${skill}#${seed}: ${s.phase} t=${Math.round(s.time - s.t0)} grow=${s.grow.toFixed(2)} ${s.caught ? 'CAUGHT trap=' + s.trapAt : 'not caught'} clues=${s.notes.length} wrong=${s.wrong.length} strikes=${s.strikes} foiled=${s.foiled} kills=${s.kills} lostB=${s.stats.lost} mansion=${Math.round(s.buildings.find(b => b.type === 'mansion')?.hp || 0)} men=${s.units.length} towers=${s.count('cannon')} morale=${Math.round(s.morale)} gold=${Math.round(s.res.gold)} [${marks.join(' ')}]` };
 }

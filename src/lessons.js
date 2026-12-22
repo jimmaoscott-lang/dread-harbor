@@ -8,6 +8,12 @@ export const LESSONS2 = [
   { id: 'split', title: 'Two beaches', when: s => s.phase === 'prep' && s.raid === 0, done: s => s.squads.some(q => q.dest && q.dest.z < -18), max: 50, glow: '#squads', text: 'The mine is a long way from the harbor. Send a squad up there now, Governor; it cannot walk as fast as you can worry.' },
   { id: 'northtower', title: 'Watching the north', when: s => s.mission === 2 && s.raid > 0, done: s => s.westTower(), max: 35, glow: '#b-watchtower', text: 'The miners cannot hear our bell from up there. A watchtower by the north beach would carry it, and spot sails early.' },
 ];
+export const LESSONS3 = [
+  { id: 'rat', urgent: true, title: 'Catching the rat', when: s => s.mission === 3 && !!s.rat?.seen, done: s => s.foiled > 0 || s.clues.length > 0, max: 16, text: 'There! In the hood! Click them and your nearest squad gives chase. Catch them in the act and they always drop an honest clue.' },
+  { id: 'clue', urgent: true, title: 'Clues', when: s => s.mission === 3 && s.clues.length > 0, done: s => s.notes.length > 0, max: 60, text: 'They left something behind. Click the gold question mark to pick it up, before somebody treads on it.' },
+  { id: 'notebook', title: 'The notebook', when: s => s.mission === 3 && s.notes.length >= 3 && s.phase === 'town', done: (s, u) => u.didNotes, glow: '#notes', text: 'Three clues! Open the notebook. Each clue fits two factions, and only one faction should fit them all.' },
+  { id: 'guards', title: 'Keeping watch', when: s => s.mission === 3 && s.strikes > 0 && s.phase === 'town', done: s => s.foiled > 0, max: 26, glow: '#b-watchtower', text: 'Watchtowers and soldiers spot the rat early. Everything worth ruining is by the dock or in the middle of town. I only mention it.' },
+];
 export const LESSONS = [
   { id: 'pause', urgent: true, title: 'Pausing', when: (s, u) => s.phase === 'siege' && s.siegeT > 14, done: (s, u) => u.didPause, max: 26, glow: '#pause', text: "You can pause time, Governor. I don't ask how. Click Pause, give your orders, then click it again.", nag: 'Pause stops everything. You can still give orders.' },
   { id: 'bell', urgent: true, title: 'Alarm bell', when: s => s.phase === 'siege' && s.dockLanded && !s.bell && !s.retreating, done: s => s.bell, max: 30, glow: '#bell', text: 'Ring the bell! People hide in the mansion when they hear it. I will be there already.' },
@@ -22,7 +28,7 @@ export const LESSONS = [
   { id: 'distillery', title: 'Supply chains', when: s => started(s, 'plantation'), done: s => started(s, 'distillery'), glow: '#b-distillery', tool: 'distillery', at: { x: -14, z: 17 }, text: 'A Distillery turns sugar into rum. Everything passes through the dock, so shorter walks mean more rum.', nag: 'Distillery next. Close to the dock is kinder to their feet.' },
   { id: 'tavern', title: 'The tavern', when: s => started(s, 'distillery'), done: s => started(s, 'tavern'), glow: '#b-tavern', tool: 'tavern', at: { x: 11, z: 5 }, text: 'A Tavern keeps spirits up. It also hears every rumor before I do, which stings.' },
   { id: 'policy', title: 'Selling and pouring', when: s => s.rumMade > 0, done: s => !!s.policy, glow: '#policy', text: 'Rum! Selling it pleases the Merchants and pays the bills. Pouring it pleases the Dockworkers. I have a preference.', nag: 'Sell, Half or Pour. You can change your mind whenever you like.' },
-  { id: 'grove', title: 'Something else to eat', when: s => s.time > 60 && s.plain > 150 && (s.mission === 2 || started(s, 'tavern')), done: s => started(s, 'banana'), max: 40, glow: '#b-banana', tool: 'banana', at: { x: 24, z: 22 }, text: 'Fish for breakfast, fish for supper. They have begun naming the bones. A Banana Grove would cheer everyone up. It likes low, warm ground.' },
+  { id: 'grove', title: 'Something else to eat', when: s => s.time > 60 && s.plain > 150 && (s.mission >= 2 || started(s, 'tavern')), done: s => started(s, 'banana'), max: 40, glow: '#b-banana', tool: 'banana', at: { x: 24, z: 22 }, text: 'Fish for breakfast, fish for supper. They have begun naming the bones. A Banana Grove would cheer everyone up. It likes low, warm ground.' },
   { id: 'people', title: 'Homes, jobs and food', when: s => s.time > 120 && (s.homeless > 0 || s.jobless > 3), done: (s, u) => u.didPeople, max: 26, glow: '#pop', text: 'Some of them have no bed, or nothing to do, and they tell me about it. Click the people at the top to see who needs what.' },
   { id: 'folk', title: 'Factions', when: s => s.time > 20 && !!s.policy, done: (s, u) => u.didFolk, max: 24, glow: '#morale', text: 'Everyone here wants something different. Click Morale to see who is pleased with you, who is not, and what they want.' },
   { id: 'barracks', title: 'Barracks', when: s => s.stage === 3, done: s => started(s, 'barracks'), glow: '#b-barracks', tool: 'barracks', at: { x: 27, z: 17 }, text: 'We have rum and no guards, which is how one loses rum. A Barracks holds three squads of eight, and the first two come free.', nag: 'Barracks, Governor. Soldiers are quite useful in a war.' },
@@ -36,9 +42,9 @@ export const LESSONS = [
 ];
 const BASICS = ['pause', 'bell', 'speed', 'trade', 'grove', 'people', 'folk', 'hire', 'fallback', 'powder', 'cannon'];
 export class Barnaby {
-  get all() { return [...LESSONS2, ...LESSONS]; }
+  get all() { return [...LESSONS2, ...LESSONS3, ...LESSONS]; }
   // mission 2 skips the first-day lessons, but still explains anything not yet used
-  list(s) { return s.mission === 2 ? [...LESSONS2, ...LESSONS.filter(l => BASICS.includes(l.id))] : LESSONS; }
+  list(s) { return s.mission === 1 ? LESSONS : [...(s.mission === 3 ? LESSONS3 : LESSONS2), ...LESSONS.filter(l => BASICS.includes(l.id))]; }
   constructor() { this.on = true; this.known = new Set(); this.cur = null; this.t = 0; this.gap = 0; this.bark = null; this.seen = []; this.cool = {}; }
   say(text, secs = 7) { this.bark = { text, t: secs }; }
   once(id, text, secs) { if (this.cool[id]) return; this.cool[id] = 1; this.say(text, secs); }
