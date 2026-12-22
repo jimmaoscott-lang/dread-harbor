@@ -245,11 +245,21 @@ export class View {
   resize() { const w = innerWidth, h = innerHeight; this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.renderer.setSize(w, h); if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); } }
 
   // ---------- camera and picking ----------
+  // stand at a building and look out; moving the map any other way steps back down
+  lookout(b) {
+    const c = this.cam, y0 = b.y ?? Math.max(0, H(b.x, b.z)), big = b.type === 'mansion', yaw = big || b.type === 'dock' ? Math.PI : Math.atan2(-b.x, -b.z), top = { tavern: 9, distillery: 7, watchtower: 15, cannon: 9, gate: 7, wall: 4.8, barracks: 6, plantation: 2, dock: 3 }[b.type] || 5.5;
+    c.x = clamp(b.x, -80, 80); c.z = clamp(b.z, -50, 75); this.eye = { b, x: b.x, y: big ? y0 + 8 : y0 + top * SIZE + 2.5, z: big ? b.z + b.d / 2 + 3 : b.z, yaw, tilt: -.1, ny: yaw, nt: -.1, cx: c.x, cz: c.z, cd: c.dist, cy: c.yaw };
+  }
   updateCam(dt) {
-    const c = this.cam, n = this.now, k = 1 - Math.exp(-dt * 10); c.x = clamp(c.x, -80, 80); c.z = clamp(c.z, -50, 75); c.dist = clamp(c.dist, 18, 150); c.pitch = clamp(c.pitch, .3, 1.35);
+    const c = this.cam, n = this.now, k = 1 - Math.exp(-dt * 10); c.x = clamp(c.x, -80, 80); c.z = clamp(c.z, -50, 75); c.dist = clamp(c.dist, 18, 150); c.pitch = clamp(c.pitch, .04, 1.35);
     for (const f of ['x', 'z', 'dist', 'yaw', 'pitch']) n[f] += (c[f] - n[f]) * k;
     const y = clamp(H(n.x, n.z), 0, 12), h = Math.cos(n.pitch) * n.dist, px = n.x + Math.sin(n.yaw) * h, pz = n.z + Math.cos(n.yaw) * h; let py = y + Math.sin(n.pitch) * n.dist; py = Math.max(py, H(px, pz) + 4);
-    this.shake = Math.max(0, this.shake - dt * 1.6); const s = this.shake * .5; this.camera.position.set(px + (Math.random() - .5) * s, py + (Math.random() - .5) * s, pz); this.camera.lookAt(n.x, y + 2, n.z); this.camera.updateMatrixWorld();
+    this.shake = Math.max(0, this.shake - dt * 1.6); const s = this.shake * .5; this.camera.position.set(px + (Math.random() - .5) * s, py + (Math.random() - .5) * s, pz); this.camera.lookAt(n.x, y + 2, n.z);
+    let e = this.eye; if (e) { e.yaw -= c.yaw - e.cy; c.yaw = e.cy; if (e.b.gone || c.x !== e.cx || c.z !== e.cz || c.dist !== e.cd) e = this.eye = null; else { e.ny += (e.yaw - e.ny) * k; e.nt += (e.tilt - e.nt) * k; this.lastEye = e; } }
+    this.up = this.lastEye ? clamp((this.up || 0) + (e ? 1 : -1) * Math.max(0, dt) * 1.8, 0, 1) : 0;
+    const fov = 36 + 16 * this.up; if (fov !== this.camera.fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    if (this.up) { const l = this.lastEye, t = this.up * this.up * (3 - 2 * this.up), q = this.camera.quaternion.clone(), p = this.camera.position.clone(), f = Math.cos(l.nt); this.camera.position.set(l.x, l.y, l.z); this.camera.lookAt(l.x - Math.sin(l.ny) * f, l.y + Math.sin(l.nt), l.z - Math.cos(l.ny) * f); this.camera.quaternion.slerpQuaternions(q, this.camera.quaternion.clone(), t); this.camera.position.lerpVectors(p, this.camera.position.clone(), t); }
+    this.camera.updateMatrixWorld();
   }
   ray(sx, sy) { const r = this.rc ||= new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2), this.camera); return r.ray; }
   ground(sx, sy) {

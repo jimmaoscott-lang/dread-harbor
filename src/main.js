@@ -51,7 +51,7 @@ class Game {
   }
   help() {
     const was = this.paused; this.paused = true; const K = (k, t) => `<div><kbd>${k}</kbd> ${t}</div>`;
-    $('#modal').innerHTML = `<div class="card"><h2>Help</h2><div class="help">${K('Left drag', 'move the map')}${K('Wheel', 'zoom')}${K('Wheel button drag', 'turn and tilt')}${K('Click a soldier', 'select everyone of that kind')}${K('Click a number', 'select just that squad')}${K('Right drag', 'select a group')}${K('Click the map', 'send selected troops there')}${K('Click an enemy', 'attack')}${K('Right click', 'let go, or cancel')}${K('Shift', 'add to a selection, or place several')}<div><b>Keyboard, if you like it</b></div>${K('Space', 'pause; orders still work')}${K('W A S D, Q E', 'move, turn')}${K('1 to 9', 'select a squad')}${K('Shift + 1 to 9', 'save a group')}${K('G, F', 'set fallback, fall back')}${K('R', 'turn a building')}${K(', and .', 'slower, faster')}${K('B', 'alarm bell')}</div>
+    $('#modal').innerHTML = `<div class="card"><h2>Help</h2><div class="help">${K('Left drag', 'move the map')}${K('Wheel', 'zoom')}${K('Look out from here', 'click a building first')}${K('Look button', 'then drag to turn and tilt')}${K('Wheel button drag', 'also turns and tilts')}${K('Click a soldier', 'select everyone of that kind')}${K('Click a number', 'select just that squad')}${K('Right drag', 'select a group')}${K('Click the map', 'send selected troops there')}${K('Click an enemy', 'attack')}${K('Right click', 'let go, or cancel')}${K('Shift', 'add to a selection, or place several')}<div><b>Keyboard, if you like it</b></div>${K('Space', 'pause; orders still work')}${K('W A S D, Q E', 'move, turn')}${K('1 to 9', 'select a squad')}${K('Shift + 1 to 9', 'save a group')}${K('G, F', 'set fallback, fall back')}${K('R', 'turn a building')}${K(', and .', 'slower, faster')}${K('B', 'alarm bell')}</div>
       <h3 style="margin-top:14px">Barnaby's lessons</h3><div class="les">${this.guide.seen.map(l => `<button class="btn" data-l="${l.id}">${l.title}</button>`).join('') || 'None yet.'}</div>
       <button class="btn ${this.guide.on ? 'on' : ''}" id="hb">Teaching: ${this.guide.on ? 'on' : 'off'}</button> <button class="btn" id="hq">Graphics: ${this.view.q}</button> <button class="btn" id="hs">Sound: ${this.sound.muted ? 'off' : 'on'}</button><br><button class="go" id="hc">Back to it</button></div>`;
     const close = () => { $('#modal').innerHTML = ''; this.paused = was; };
@@ -76,7 +76,7 @@ class Game {
     // Panels redraw constantly, so act on press. Keyboard activation arrives as a click with detail 0.
     const press = e => {
       if (e.type === 'click' ? e.detail !== 0 : e.button !== 0) return; const b = e.target.closest('button'); if (!b || b.disabled) return; if (e.type !== 'click') e.preventDefault(); const D = b.dataset, s = this.sim;
-      if (D.t) { this.setTool(this.tool === D.t ? null : D.t); this.sound.play('click'); } else if (D.s) { this.speed = +D.s; this.paused = false; this.didSpeed = true; } else if (b.id === 'pause') this.pauseToggle(); else if (b.id === 'helpb') this.help(); else if (b.id === 'morale' || b.id === 'folkx') { this.folk = b.id === 'morale' && !this.folk; this.didFolk = true; this.sound.play('click'); } else if (b.id === 'turnl' || b.id === 'turnr') { this.view.cam.yaw += (b.id === 'turnl' ? -1 : 1) * Math.PI / 4; this.camMoved += 10; } else if (b.id === 'bell') s.toggleBell();
+      if (D.t) { this.setTool(this.tool === D.t ? null : D.t); this.sound.play('click'); } else if (D.s) { this.speed = +D.s; this.paused = false; this.didSpeed = true; } else if (b.id === 'pause') this.pauseToggle(); else if (b.id === 'helpb') this.help(); else if (b.id === 'morale' || b.id === 'folkx') { this.folk = b.id === 'morale' && !this.folk; this.didFolk = true; this.sound.play('click'); } else if (b.id === 'look') { if (e.type === 'click') this.setLook(!this.looking); return; } else if (b.id === 'turnl' || b.id === 'turnr') { this.view.cam.yaw += (b.id === 'turnl' ? -1 : 1) * Math.PI / 4; this.camMoved += 10; } else if (b.id === 'bell') s.toggleBell();
       else if (D.p) { if (s.policy !== D.p) this.toast({ sell: 'Selling the rum. Merchants approve; the Dockworkers go thirsty.', half: 'Half sold, half poured. Nobody is thrilled. Nobody is furious.', pour: 'Pouring the rum. Dockworkers cheer; Merchants and the Faithful do not.' }[D.p]); s.setPolicy(D.p); this.sound.play('coin'); } else if (D.g) { const on = !s.selling[D.g], T = TRADE[D.g]; s.setSelling(D.g, on); this.didTrade = true; this.toast(on ? `Selling spare ${T.name.toLowerCase()}: ${T.n} for ${s.cratePrice(D.g)} gold. ${T.keep} always kept back.` : `Keeping all the ${T.name.toLowerCase()}.`); this.sound.play('coin'); } else if (b.id === 'ready') s.startNow(); else if (D.sq) { const q = s.squads.find(q => q.id === +D.sq); if (q) this.select([q], e.shiftKey); } else if (D.do) this.action(D.do, D);
       this.hud();
     };
@@ -89,7 +89,7 @@ class Game {
     const s = this.sim, b = this.pick; let err = '';
     if (a === 'w+') s.setWorkers(b, b.want + 1); else if (a === 'w-') s.setWorkers(b, Math.min(b.want, s.workersOf(b)) - 1); else if (a === 'repair') { if (!s.repair(b)) err = 'Not enough timber'; } else if (a === 'repairall') { if (!s.repairAll()) err = 'Not enough timber'; } else if (a === 'demolish') { s.demolish(b); this.pick = null; }
     else if (a === 'powder') { err = s.buyPowder(); this.didPowder = true; } else if (a === 'timber') err = s.buyTimber(); else if (a === 'dock') { this.setTool(null); this.selected.clear(); this.pick = s.dock; this.didTrade = true; } else if (a === 'sell') err = s.sellNow(D.k); else if (a === 'hire') err = s.hire(D.u); else if (a === 'militia') err = s.raiseMilitia();
-    else if (a === 'stance') for (const q of this.selected) s.setStance(q, D.v); else if (a === 'resmap') { this.resOn = !this.resOn; try { localStorage.setItem('dh-resmap', this.resOn ? '1' : '0'); } catch {} } else if (a === 'turn') this.rot = (this.rot + 1) % 4; else if (a === 'fallset') { this.mode = 'fallback'; this.toast('Click where they should fall back to.'); } else if (a === 'fall') this.fallBack(); else if (a === 'disband') { for (const q of [...this.selected]) s.disband(q); this.selected.clear(); }
+    else if (a === 'stance') for (const q of this.selected) s.setStance(q, D.v); else if (a === 'resmap') { this.resOn = !this.resOn; try { localStorage.setItem('dh-resmap', this.resOn ? '1' : '0'); } catch {} } else if (a === 'lookout') { if (this.view.eye) this.setLook(false); else { this.view.lookout(b); this.setLook(true); } } else if (a === 'turn') this.rot = (this.rot + 1) % 4; else if (a === 'fallset') { this.mode = 'fallback'; this.toast('Click where they should fall back to.'); } else if (a === 'fall') this.fallBack(); else if (a === 'disband') { for (const q of [...this.selected]) s.disband(q); this.selected.clear(); }
     if (err) { this.toast(err, 'bad'); this.sound.play('bad'); } else this.sound.play(a === 'powder' || a === 'timber' || a === 'sell' || a === 'hire' ? 'coin' : 'click');
   }
   toast(text, tone = 'info') { const d = document.createElement('div'); d.className = 'toast ' + tone; d.textContent = text; const T = $('#toasts'); if ([...T.children].some(c => c.textContent === text)) return; T.append(d); while (T.children.length > 4) T.firstChild.remove(); setTimeout(() => d.remove(), tone === 'bad' ? 5200 : 3800); }
@@ -131,6 +131,7 @@ class Game {
       if (b.type === 'barracks' && b.done) h += `<p>${s.regulars} of ${s.capacity} squads hired. Hire more from the list on the left.</p>`; if (b.type === 'barracks' || b.type === 'mansion') h += `<div class="row">${B('militia', 'Raise militia (6 villagers)')}</div>`;
       if (b.type === 'mansion') h += `<div class="row">${B('repairall', 'Repair everything')}</div>`;
       if (b.type !== 'dock') { h += `<p>Health ${Math.max(0, Math.round(b.hp / b.max * 100))}%</p><div class="row">${b.done && b.hp < b.max ? B('repair', `Repair: ${s.repairCost(b)} timber`) : ''}${b.type !== 'mansion' ? B('demolish', 'Demolish', '', 'red') : ''}</div>`; }
+      if (b.done && b.type !== 'wall') h += `<div class="row">${this.view.eye ? B('lookout', 'Back to the map', '', 'on') : B('lookout', 'Look out from here')}</div>`;
     } else if ((s.phase === 'prep' || s.phase === 'siege')) h = `<h3>Supplies</h3>${trade}${s.phase === 'prep' ? `<div class="row">${B('dock', 'Sell goods for gold')}</div>` : ''}`;
     I.hidden = !h; I.classList.toggle('placing', !!this.tool); I.classList.toggle('trading', !this.tool && !sel.length && b?.type === 'dock'); if (h) this.set('#info', h);
   }
@@ -141,23 +142,25 @@ class Game {
   select(list, add) { if (!add) this.selected.clear(); for (const q of list) this.selected.has(q) && add ? this.selected.delete(q) : this.selected.add(q); this.pick = null; if (this.tool) this.setTool(null); this.sound.play('click'); }
   fallBack() { const l = this.selected.size ? [...this.selected] : this.sim.squads; for (const q of l) this.sim.fallBack(q); if (l.length) this.sound.play('rout'); }
   input() {
+    // In look mode a left drag turns the camera instead. Dragging on the Look button itself also turns it.
     // Left drag moves the map, wheel zooms, wheel-button drag turns it. Left click selects and orders. Right drag boxes troops, right click lets go.
-    const el = this.view.el, M = this.mouse, DRAG = 6;
+    const el = this.view.el, M = this.mouse, DRAG = 6, turn = (dx, dy) => { const c = this.view.cam, i = this.view.eye; c.yaw -= dx * (i ? .004 : .006); if (i) i.tilt = clamp(i.tilt + dy * .004, -.9, .5); else c.pitch = clamp(c.pitch + dy * .005, .04, 1.35); this.camMoved += (Math.abs(dx) + Math.abs(dy)) * .1; };
+    $('#look').addEventListener('pointerdown', e => { if (e.button !== 0) return; M.x = e.clientX; M.y = e.clientY; this.press = { b: 0, look: true, x: M.x, y: M.y }; });
     addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('pointermove', e => {
       const dx = e.clientX - M.x, dy = e.clientY - M.y, p = this.press, c = this.view.cam, n = this.view.now; M.x = e.clientX; M.y = e.clientY; M.over = e.target === el; if (M.over) $('#tip').hidden = true;
       if (!p) return; if (!p.drag && Math.hypot(M.x - p.x, M.y - p.y) > DRAG) p.drag = true; if (!p.drag) return;
-      if (p.b === 0 && !this.dragWall) { // the ground follows the pointer
-        const k = 2 * n.dist * Math.tan(this.view.camera.fov * Math.PI / 360) / innerHeight, X = dx * k, Z = dy * k / Math.sin(n.pitch), y = n.yaw, mx = -(X * Math.cos(y) + Z * Math.sin(y)), mz = X * Math.sin(y) - Z * Math.cos(y);
+      if (p.look || (p.b === 0 && this.looking && !this.dragWall)) { turn(dx, dy); } else if (p.b === 0 && !this.dragWall) { // the ground follows the pointer
+        const k = 2 * n.dist * Math.tan(this.view.camera.fov * Math.PI / 360) / innerHeight, X = dx * k, Z = dy * k / Math.max(.4, Math.sin(n.pitch)), y = n.yaw, mx = -(X * Math.cos(y) + Z * Math.sin(y)), mz = X * Math.sin(y) - Z * Math.cos(y);
         c.x += mx; c.z += mz; n.x += mx; n.z += mz; this.camMoved += Math.hypot(mx, mz);
-      } else if (p.b === 1) { c.yaw -= dx * .006; c.pitch += dy * .004; this.camMoved += Math.abs(dx) * .1; } else if (p.b === 2) this.box = { x: p.x, y: p.y };
+      } else if (p.b === 1) turn(dx, dy); else if (p.b === 2) this.box = { x: p.x, y: p.y };
     });
     el.addEventListener('pointerdown', e => {
       if (!this.playing) return; e.preventDefault(); M.x = e.clientX; M.y = e.clientY; M.over = true; this.folk = false; this.press = { b: e.button, x: M.x, y: M.y }; try { el.setPointerCapture(e.pointerId); } catch {}
       if (e.button === 0 && this.tool === 'wall') this.dragWall = this.aim();
     });
     addEventListener('pointerup', e => {
-      const p = this.press; if (!p || p.b !== e.button) return; this.press = null;
+      const p = this.press; if (!p || p.b !== e.button) return; this.press = null; if (p.look) { if (!p.drag) this.setLook(!this.looking); return; }
       if (p.b === 0) { if (this.dragWall) this.placeWall(e.shiftKey); else if (!p.drag) this.click(e.shiftKey); return; }
       if (p.b !== 2) return; const b = this.box; this.box = null;
       if (!b) { if (this.tool || this.mode) this.setTool(null); else { this.selected.clear(); this.pick = null; } return; }
@@ -169,13 +172,14 @@ class Game {
     addEventListener('keyup', e => { this.keys[e.code] = false; });
     addEventListener('keydown', e => {
       if (!this.playing || $('#modal').innerHTML) { if (e.code === 'Escape' && $('#hc')) $('#hc').click(); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; this.keys[e.code] = true; if (e.repeat) return; const c = e.code;
-      if (c === 'Space') { e.preventDefault(); this.pauseToggle(); } else if (c === 'Escape') { if (this.tool || this.mode) this.setTool(null); else { this.selected.clear(); this.pick = null; } } else if (c === 'KeyR') this.rot = (this.rot + 1) % 4; else if (c === 'KeyB') this.sim.toggleBell(); else if (c === 'KeyF') this.fallBack(); else if (c === 'KeyG') { if (this.selected.size) { this.mode = 'fallback'; this.toast('Click where they should fall back to.'); } }
+      if (c === 'Space') { e.preventDefault(); this.pauseToggle(); } else if (c === 'Escape') { if (this.view.eye) this.setLook(false); else if (this.tool || this.mode) this.setTool(null); else { this.selected.clear(); this.pick = null; } } else if (c === 'KeyR') this.rot = (this.rot + 1) % 4; else if (c === 'KeyB') this.sim.toggleBell(); else if (c === 'KeyF') this.fallBack(); else if (c === 'KeyG') { if (this.selected.size) { this.mode = 'fallback'; this.toast('Click where they should fall back to.'); } }
       else if (c === 'Comma') { this.speed = Math.max(1, this.speed - 1); this.didSpeed = true; } else if (c === 'Period') { this.speed = Math.min(3, this.speed + 1); this.didSpeed = true; } else if (c === 'KeyH') this.help();
       else if (/^Digit[1-9]$/.test(c)) { const n = +c[5]; if (e.shiftKey) { if (this.selected.size) { this.groups[n] = [...this.selected]; this.toast(`Group ${n} saved.`); } } else { const l = (this.groups[n] || this.sim.squads.filter(q => q.group === n)).filter(q => !q.gone); if (l.length) { if (l.every(q => this.selected.has(q)) && performance.now() - this.lastSel < 450) { this.view.cam.x = l[0].cx; this.view.cam.z = l[0].cz; } this.select(l); this.lastSel = performance.now(); } } }
     });
   }
   unitAt(side, x, y, bd = 26) { let best = null; for (const u of this.sim.units) if (u.side === side) { const p = this.view.project(u.x, u.y + 1, u.z), d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = u; } } return best && { u: best, d: bd }; }
   badge(q) { return this.view.project(q.cx, Math.max(...q.units.map(u => u.y)) + 4.2, q.cz); }
+  setLook(on) { this.looking = on; if (!on) this.view.eye = null; $('#look').classList.toggle('on', on); $('#look').setAttribute('aria-pressed', on); document.body.classList.toggle('looking', on); this.sound.play('click'); if (on) this.toast(this.view.eye ? 'Drag to look around. Press Esc to go back to the map.' : 'Drag to turn and tilt. Click Look again to go back to moving the map.'); }
   // a left click on the map
   click(add) {
     const M = this.mouse, s = this.sim, V = this.view, sel = this.selected;
@@ -277,7 +281,7 @@ class Game {
     if (this.playing) {
       this.updateCamKeys(dt); if (!this.paused) { this.acc += dt * this.speed; let n = 0; while (this.acc >= DT && n++ < 10) { this.acc -= DT; this.sim.tick(); } if (n >= 10) this.acc = 0; }
       for (const e of this.sim.drain()) this.handle(e); if (!this.paused) this.guide.update(dt, this.sim, this);
-      for (const q of [...this.selected]) if (q.gone) this.selected.delete(q); if (this.pick?.gone) this.pick = null; this.updateTool();
+      for (const q of [...this.selected]) if (q.gone) this.selected.delete(q); if (this.pick?.gone) this.pick = null; if (this.view.eye) { this.standing = true; if (this.tool) this.setLook(false); } else if (this.standing) { this.standing = false; if (this.looking) this.setLook(false); } this.updateTool();
       const L = !this.guide.bark && this.guide.cur; const aim = L && L.at && this.tool === L.tool; if (!aim) this.aimKey = null; else { const k = L.id + this.sim.ver + this.rot; if (k !== this.aimKey) { this.aimKey = k; this.aimAt = this.sim.goodSpot(L.tool, L.at.x, L.at.z, this.rot); } } this.view.point(aim ? this.aimAt : null);
       if (this.frames % 6 === 0) { this.hud(); this.drawMap(); }
     } else { this.view.cam.yaw += dt * .025; }
