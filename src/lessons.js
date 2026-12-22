@@ -2,6 +2,12 @@
 // He teaches controls. He does not give away strategy.
 import { FERTILE } from './terrain.js';
 const started = (s, t) => s.buildings.some(b => b.type === t);
+export const LESSONS2 = [
+  { id: 'goldmine', title: 'Gold mines', when: s => s.mission === 2 && s.time > 12, done: s => started(s, 'goldmine'), glow: '#b-goldmine', tool: 'goldmine', at: { x: 12, z: -34 }, text: 'There is gold in the volcano, Governor. Choose the Gold Mine and look for green. The best vein is up north, beside a beach with no walls and a lovely view of Spain.', nag: 'Gold Mine, on a vein. The arrow shows the richest one. The one behind the town is poorer, and safer.' },
+  { id: 'repair', title: 'Repairs', when: s => started(s, 'goldmine'), done: s => !s.buildings.some(b => b.done && b.hp < b.max * .9), max: 30, text: 'Spain left dents. Click the mansion and choose Repair everything. It costs timber, but less than starting again.' },
+  { id: 'split', title: 'Two beaches', when: s => s.phase === 'prep' && s.raid === 0, done: s => s.squads.some(q => q.dest && q.dest.z < -18), max: 50, glow: '#squads', text: 'The mine is a long way from the harbor. Send a squad up there now, Governor; it cannot walk as fast as you can worry.' },
+  { id: 'northtower', title: 'Watching the north', when: s => s.mission === 2 && s.raid > 0, done: s => s.westTower(), max: 35, glow: '#b-watchtower', text: 'The miners cannot hear our bell from up there. A watchtower by the north beach would carry it, and spot sails early.' },
+];
 export const LESSONS = [
   { id: 'pause', urgent: true, title: 'Pausing', when: (s, u) => s.phase === 'siege' && s.siegeT > 14, done: (s, u) => u.didPause, max: 26, glow: '#pause', text: "You can pause time, Governor. I don't ask how. Click Pause, give your orders, then click it again.", nag: 'Pause stops everything. You can still give orders.' },
   { id: 'bell', urgent: true, title: 'Alarm bell', when: s => s.phase === 'siege' && s.dockLanded && !s.bell && !s.retreating, done: s => s.bell, max: 30, glow: '#bell', text: 'Ring the bell! People hide in the mansion when they hear it. I will be there already.' },
@@ -26,7 +32,11 @@ export const LESSONS = [
   { id: 'powder', title: 'Gunpowder', when: s => started(s, 'cannon') && s.res.powder < 25, done: (s, u) => u.didPowder, max: 40, glow: '#buypowder', text: 'Cannons eat gunpowder. You can buy more with this button. The price depends on how the Smugglers feel about you.' },
   { id: 'watchtower', title: 'Watchtowers', when: s => started(s, 'cannon') || (s.phase === 'prep' && s.timer < 35), done: s => started(s, 'watchtower'), max: 45, glow: '#b-watchtower', text: 'A Watchtower sees trouble early, and carries the alarm bell to anyone near it. Where you put it is your business.' },
 ];
+const BASICS = ['pause', 'bell', 'speed', 'trade', 'folk', 'hire', 'fallback', 'powder', 'cannon'];
 export class Barnaby {
+  get all() { return [...LESSONS2, ...LESSONS]; }
+  // mission 2 skips the first-day lessons, but still explains anything not yet used
+  list(s) { return s.mission === 2 ? [...LESSONS2, ...LESSONS.filter(l => BASICS.includes(l.id))] : LESSONS; }
   constructor() { this.on = true; this.known = new Set(); this.cur = null; this.t = 0; this.gap = 0; this.bark = null; this.seen = []; this.cool = {}; }
   say(text, secs = 7) { this.bark = { text, t: secs }; }
   once(id, text, secs) { if (this.cool[id]) return; this.cool[id] = 1; this.say(text, secs); }
@@ -34,7 +44,7 @@ export class Barnaby {
   replay(id) { this.known.delete(id); this.cur = null; this.gap = 0; this.forced = id; }
   update(dt, s, u) {
     if (this.bark && (this.bark.t -= dt) <= 0) this.bark = null;
-    if (s.phase === 'prep' && s.timer < 30) this.once('quiet', 'It seems awfully quiet over on the west side. Probably nothing. It is usually nothing. Once.', 8);
+    if (s.mission === 1 && s.phase === 'prep' && s.timer < 30) this.once('quiet', 'It seems awfully quiet over on the west side. Probably nothing. It is usually nothing. Once.', 8);
     this.advise('food', 'The food is nearly gone. I mention it because people get creative.', 90, dt, s.res.food < 10 && s.time > 40);
     this.advise('morale', 'They are muttering about you. Not the good kind of muttering.', 120, dt, s.morale < 28);
     this.advise('wages', 'The soldiers have not been paid. Nor have I, for six governors.', 120, dt, s.unpaid > 10);
@@ -42,12 +52,12 @@ export class Barnaby {
     if (!this.on && !this.forced) { this.cur = null; return; }
     const c = this.cur;
     if (c) {
-      this.t += dt; const urgent = !c.urgent && LESSONS.find(l => l.urgent && !this.known.has(l.id) && l.when(s, u) && !l.done(s, u));
+      this.t += dt; const urgent = !c.urgent && this.list(s).find(l => l.urgent && !this.known.has(l.id) && l.when(s, u) && !l.done(s, u));
       if (c.done(s, u) || (c.max && this.t > c.max)) { this.known.add(c.id); this.cur = null; this.forced = null; this.gap = c.done(s, u) ? .8 : 2; } else if (urgent) { this.cur = null; this.gap = 0; }
       return;
     }
     if ((this.gap -= dt) > 0 || s.phase === 'offer' || s.over) return;
-    for (const l of LESSONS) {
+    for (const l of this.list(s)) {
       if (this.known.has(l.id)) continue; if (l.done(s, u) && this.forced !== l.id) { this.known.add(l.id); continue; } // already worked it out
       if (this.forced ? this.forced !== l.id : !l.when(s, u)) continue;
       this.cur = l; this.t = 0; if (!this.seen.includes(l)) this.seen.push(l); return;

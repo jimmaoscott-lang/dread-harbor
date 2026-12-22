@@ -1,4 +1,4 @@
-// Every tunable number for Mission 1 lives here.
+// Every tunable number lives here.
 export const PEOPLE = 1.8, SIZE = .85, WALL_TOP = 3.6; // how big people and buildings look; plots on the ground stay the same
 export const DEFS = {
   mansion: { name: "Governor's Mansion", w: 22, d: 12, hp: 2100, desc: 'Yours, technically. If it falls, so do you.' },
@@ -7,6 +7,7 @@ export const DEFS = {
   fishing: { name: 'Fishing Hut', cat: 'town', w: 6, d: 6, hp: 200, gold: 30, timber: 15, time: 12, workers: 3, desc: 'Catches food. Must be near the water; some waters hold more fish.' },
   lumber: { name: 'Lumber Camp', cat: 'town', w: 8, d: 6, hp: 220, gold: 20, timber: 10, time: 12, workers: 3, desc: 'Cuts timber. Must be near trees; the thicker the better.' },
   plantation: { name: 'Sugar Plantation', cat: 'town', w: 10, d: 8, hp: 240, gold: 60, timber: 20, time: 16, workers: 4, desc: 'Grows sugar. Needs rich soil, like the dark ground out west.' },
+  goldmine: { name: 'Gold Mine', cat: 'town', mission: 2, w: 6, d: 6, hp: 380, gold: 140, timber: 40, time: 22, workers: 4, desc: 'Digs gold. Only works on a vein; the richest is up north, by the beach.' },
   distillery: { name: 'Rum Distillery', cat: 'town', w: 12, d: 6, hp: 280, gold: 120, timber: 30, time: 20, workers: 3, desc: 'Turns sugar into rum.' },
   tavern: { name: 'Tavern', cat: 'town', w: 8, d: 8, hp: 280, gold: 100, timber: 30, time: 20, workers: 1, desc: 'Pours rum for morale. Also where rumors start.' },
   wall: { name: 'Wall', cat: 'war', w: 2, d: 2, hp: 320, gold: 3, timber: 1, time: 3, desc: 'Drag to draw a line. Squads can stand on top.' },
@@ -20,6 +21,7 @@ export const PRODUCE = {
   fishing: { res: 'food', n: 4, t: 9 },
   lumber: { res: 'timber', n: 7, t: 10 },
   plantation: { res: 'sugar', n: 3, t: 12 },
+  goldmine: { res: 'gold', n: 16, t: 12 }, // a rich vein fills bigger loads
 };
 export const DISTILL = { n: 3, t: 9 };
 export const START = { gold: 500, timber: 90, food: 40, sugar: 0, rum: 0, powder: 8, cannons: 0 };
@@ -41,6 +43,14 @@ export const CHOICES = {
   tax: { ships: 2, crew: 14, west: 12, gold: 250, cannons: 0, infamy: 45 },
   pass: { ships: 1, crew: 11, west: 6, gold: 0, cannons: 0, infamy: 15 },
 };
+// Mission 2: three attacks, each set off by how much gold has been dug up. The flank is the north beach.
+export const GOLD_GOAL = 2000;
+export const WAVES = [
+  { at: 150, ships: 0, crew: 0, flank: 1, flankCrew: 10, flankAt: 1, infamy: 40, night: true },
+  { at: 800, ships: 1, crew: 12, flank: 1, flankCrew: 16, flankAt: 20, infamy: 65 },
+  { at: GOLD_GOAL, ships: 2, crew: 18, flank: 2, flankCrew: 17, flankAt: 40, infamy: 95 },
+];
+export const START2 = { gold: 420, timber: 130, food: 140, sugar: 0, rum: 6, powder: 10, cannons: 0 };
 export const SHIP = { hp: 620, reload: 5, dmg: 34, range: 62, bombard: 16 };
 export const CANNON = { range: 48, dmg: 40, splash: 2.8, reload: 6.5, ship: 45 };
 // share: how much of the town they are. Happy or angry factions change the rules a little.

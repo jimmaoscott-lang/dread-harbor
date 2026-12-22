@@ -6,8 +6,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { H, groundY, VX, VZ, fbm, hash, ss, lerp, clamp, roadDist, fertile, TREES, PALMS, MANSION, CS, LAND, CH, cellX, cellZ } from './terrain.js';
-import { MODELS, Kit, MAT, MAT1, GLOW, ship, palm, tree, cane } from './models.js';
+import { H, groundY, VX, VZ, fbm, hash, ss, lerp, clamp, roadDist, fertile, TREES, PALMS, VEINS, MANSION, CS, LAND, CH, cellX, cellZ } from './terrain.js';
+import { MODELS, Kit, MAT, MAT1, GOLD, GLOW, ship, palm, tree, cane } from './models.js';
 import { DEFS, PEOPLE, SIZE, WALL_TOP } from './data.js';
 
 const OFF = { tavern: [0, -1, .86], distillery: [-.9, 0, .84], barracks: [0, -1.2, .96], lumber: [1.4, 0, .74], fishing: [0, -1.2, .85], mansion: [0, 0, 1], shack: [0, -.2, .95] };
@@ -33,7 +33,7 @@ export class View {
     this.cam = { x: 3, z: 12, dist: 88, yaw: .12, pitch: .62 }; this.now = { ...this.cam }; this.shake = 0; this.time = 0; this.mood = 0;
     this.meshes = new Map(); this.shipM = new Map(); this.boatM = new Map(); this.kits = {}; this.corpses = []; this.parts = []; this.tracers = []; this.rubbles = [];
     this.fx = new THREE.Group(); this.scene.add(this.fx);
-    this.light(); this.sky(); this.terrain(); this.water(); this.volcano(); this.plants(); this.clouds(); this.people(); this.overlays(); this.decor(); this.thumbs();
+    this.light(); this.sky(); this.terrain(); this.water(); this.volcano(); this.plants(); this.veins(); this.clouds(); this.people(); this.overlays(); this.decor(); this.thumbs();
     this.quality(quality); addEventListener('resize', () => this.resize());
   }
   light() {
@@ -44,14 +44,17 @@ export class View {
     L(MANSION.x, H(25, -14) + 3.5, -5, 50, 18); this.crater = L(VX, 38, VZ + 2, 420, 34, '#ff5a1a'); L(1, 4.2, 47, 22, 11); this.tavernL = L(0, -50, 0, 0, 13); this.blast = L(0, -50, 0, 0, 24, '#ffb060');
   }
   sky() {
-    this.skyU = { mood: { value: 0 } };
+    this.skyU = { mood: { value: 0 }, night: { value: 0 } }; this.nightK = 0;
     const m = new THREE.Mesh(new THREE.SphereGeometry(700, 40, 24), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.skyU,
       vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 p;uniform float mood;void main(){float y=max(p.y,0.);
+      fragmentShader: `varying vec3 p;uniform float mood;uniform float night;void main(){float y=max(p.y,0.);
         vec3 c=mix(vec3(.95,.50,.27),vec3(.86,.42,.36),smoothstep(0.,.10,y));c=mix(c,vec3(.30,.36,.56),smoothstep(.07,.27,y));c=mix(c,vec3(.07,.17,.36),smoothstep(.22,.7,y));
         vec3 d=mix(vec3(.62,.26,.16),vec3(.20,.13,.19),smoothstep(0.,.16,y));d=mix(d,vec3(.05,.06,.12),smoothstep(.12,.5,y));
-        gl_FragColor=vec4(mix(c,d,mood),1.);
+        vec3 nt=mix(vec3(.10,.16,.27),vec3(.012,.025,.07),smoothstep(0.,.35,y));
+        vec3 g=floor(p*150.);float st=fract(sin(dot(g,vec3(12.9,78.2,37.7)))*43758.5);nt+=vec3(.9,.95,1.)*step(.9965,st)*smoothstep(.03,.2,y)*(.4+.6*fract(st*999.));
+        float mn=dot(p,normalize(vec3(-.45,.38,-.8)));nt+=vec3(.95,.95,.82)*smoothstep(.9988,.9991,mn)+vec3(.12,.16,.22)*smoothstep(.97,1.,mn);
+        gl_FragColor=vec4(mix(mix(c,d,mood),nt,night),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }` }));
@@ -81,9 +84,9 @@ export class View {
     const hTex = new THREE.DataTexture(tex, S, S, THREE.RedFormat, THREE.HalfFloatType);
     hTex.minFilter = hTex.magFilter = THREE.LinearFilter; hTex.needsUpdate = true;
     const water = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      uniforms: { t: { value: 3 }, hm: { value: hTex }, sun: { value: SUN.clone().normalize() }, mood: { value: 0 }, nm: { value: noiseTex() } },
+      uniforms: { t: { value: 3 }, hm: { value: hTex }, sun: { value: SUN.clone().normalize() }, mood: { value: 0 }, night: { value: 0 }, nm: { value: noiseTex() } },
       vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-      fragmentShader: `varying vec3 w;uniform float t;uniform sampler2D hm;uniform vec3 sun;uniform float mood;uniform sampler2D nm;
+      fragmentShader: `varying vec3 w;uniform float t;uniform sampler2D hm;uniform vec3 sun;uniform float mood;uniform float night;uniform sampler2D nm;
         float n2(vec2 p){return texture2D(nm,p/64.).r;}
         float wv(vec2 p){return n2(p*.35+t*.2)*.6+n2(p*.9-t*.3)*.3+n2(p*2.3+t*.5)*.14;}
         void main(){
@@ -106,7 +109,7 @@ export class View {
           float f=smoothstep(.42,.12,dep+wob*.5)+smoothstep(.09,.0,abs(dep-.95-wob*.7))*.55*step(.35,n2(w.xz*.5));
           c=mix(c,vec3(1.,.95,.87),clamp(f,0.,1.)*.85*inb);
           c=mix(c,vec3(.90,.47,.27),smoothstep(150.,520.,dist)*.8);
-          c=mix(c,c*vec3(.55,.42,.46),mood);
+          c=mix(c,c*vec3(.55,.42,.46),mood);c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.20,.33,.52)+c*.05,night);
           gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -132,10 +135,22 @@ export class View {
     list.forEach(([x, z, s, t = 0], i) => { o.position.set(x, H(x, z) - .1, z); o.rotation.set(t, hash(i, 3) * 6.28, t); o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); const v = .8 + hash(i, 4) * .4; m.setColorAt(i, c.setRGB(v, v, v)); });
     m.castShadow = m.receiveShadow = true; this.scene.add(m); return m;
   }
+  // gold showing through the rock, so you can see where the veins are
+  veins() {
+    const mk = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.visible = false; this.scene.add(m); return m; }, o = new THREE.Object3D(), N = 30 * VEINS.length;
+    this.oreM = [mk(new THREE.DodecahedronGeometry(.55, 0), new THREE.MeshLambertMaterial({ color: '#75695f', flatShading: true }), N), mk(new THREE.OctahedronGeometry(.26, 0), GOLD, N)]; this.ore = [];
+    VEINS.forEach(([x, z, rad, rich], v) => { for (let i = 0; i < 30; i++) { const a = hash(i, v + 20) * 6.28, d = Math.sqrt(hash(v + 30, i)) * rad * .8, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, y = H(X, Z), s = y < .8 || hash(i, v + 50) > .4 + rich * .6 ? 0 : .7 + hash(i, v + 40) * .8, n = v * 30 + i; this.ore.push([X, Z]);
+      o.position.set(X, y + .1, Z); o.rotation.set(i, i * 2, 0); o.scale.setScalar(s); o.updateMatrix(); this.oreM[0].setMatrixAt(n, o.matrix); o.position.y += .5 * s; o.position.x += .25; o.updateMatrix(); this.oreM[1].setMatrixAt(n, o.matrix); } });
+  }
+  // forget the last game's buildings and people before showing another
+  reset(sim) {
+    for (const M of [this.meshes, this.shipM, this.boatM]) { for (const g of M.values()) { this.scene.remove(g); if (g.scaf) this.scene.remove(g.scaf); } M.clear(); }
+    for (const g of [...this.rubbles, ...this.beached]) this.scene.remove(g); this.rubbles = []; this.beached = []; this.corpses = []; this.eye = null; this.resKey = null; for (const m of this.oreM) m.visible = sim.mission === 2;
+  }
   plants() { this.palmM = this.scatter(palm, PALMS); this.treeM = this.scatter(tree, TREES, MAT1); }
   clearTrees(b) {
     const zero = new M4().makeScale(0, 0, 0);
-    for (const [L, m] of [[TREES, this.treeM], [PALMS, this.palmM]]) { let hit = false; L.forEach((t, i) => { if (Math.abs(t[0] - b.x) < b.w / 2 + 1.3 && Math.abs(t[1] - b.z) < b.d / 2 + 1.3) { m.setMatrixAt(i, zero); hit = true; } }); if (hit) m.instanceMatrix.needsUpdate = true; }
+    for (const [L, m] of [[TREES, this.treeM], [PALMS, this.palmM], [this.ore, this.oreM[0]], [this.ore, this.oreM[1]]]) { let hit = false; L.forEach((t, i) => { if (Math.abs(t[0] - b.x) < b.w / 2 + 1.3 && Math.abs(t[1] - b.z) < b.d / 2 + 1.3) { m.setMatrixAt(i, zero); hit = true; } }); if (hit) m.instanceMatrix.needsUpdate = true; }
   }
   clouds() {
     const list = []; [[-190, 62, -330, 1.5], [150, 70, -350, 1.7], [40, 88, -380, 1.2], [235, 48, -330, 1.1], [-60, 50, -400, 1.2], [-320, 70, -100, 1.6], [320, 66, 40, 1.4], [-120, 74, 360, 1.5], [160, 60, 340, 1.3]].forEach(([x, y, z, s], k) => {
@@ -157,7 +172,7 @@ export class View {
       bandana: part(k => { k.add(new THREE.SphereGeometry(.185, 9, 5, 0, 6.3, 0, 1.4), '#e8b62e', 0, .98, 0); k.box(.08, .16, .05, '#e8b62e', .05, .82, -.17); }), shako: part(k => { k.cyl(.19, .17, .27, '#27366b', 0, 1.02, 0, 9); k.cyl(.2, .2, .04, '#e8c34a', 0, 1.27, 0, 9); k.cyl(.03, .05, .16, '#d3202c', 0, 1.3, 0, 5); }), cap: part(k => { k.cyl(.2, .17, .1, '#d3202c', 0, 1.05, 0, 9); }),
       musket: part(k => { k.box(.05, .07, .95, '#6b4529', 0, 0, .1); k.cyl(.02, .025, .8, '#33343a', 0, -.4, .55, 6, Math.PI / 2); }), cutlass: part(k => { k.box(.035, .08, .62, '#dfe5ea', 0, 0, .36); k.box(.12, .12, .05, '#d9a441', 0, -.02, .05); }), fork: part(k => { k.box(.04, .04, 1.2, '#8a5a30', 0, 0, .3); for (const x of [-.09, 0, .09]) k.box(.02, .02, .25, '#555', x, 0, 1); }),
       hammer: part(k => { k.box(.04, .04, .45, '#8a5a30', 0, 0, .2); k.box(.18, .1, .1, '#777c84', 0, -.03, .42); }), rod: part(k => k.box(.025, .025, 1.5, '#8a5a30', 0, 0, .7), 40),
-      rum: part(k => { k.cyl(.19, .19, .42, '#8a5a30', 0, -.21, 0, 9); k.cyl(.205, .205, .05, '#3b3230', 0, .08, 0, 9); k.cyl(.205, .205, .05, '#3b3230', 0, -.13, 0, 9); }), sugar: part(k => k.add(new THREE.SphereGeometry(.24, 7, 5).scale(1.2, .8, 1), '#f1e8d2', 0, 0, 0)), timber: part(k => { for (const x of [-.12, .1]) k.add(new THREE.CylinderGeometry(.09, .09, 1.1, 7), '#9a6a3a', x, 0, 0, Math.PI / 2); }), food: part(k => { k.box(.42, .2, .3, '#a87a44', 0, -.12, 0); for (const x of [-.1, .08]) k.add(new THREE.ConeGeometry(.07, .34, 4), '#a9c4d4', x, .1, 0, 1.3); }),
+      rum: part(k => { k.cyl(.19, .19, .42, '#8a5a30', 0, -.21, 0, 9); k.cyl(.205, .205, .05, '#3b3230', 0, .08, 0, 9); k.cyl(.205, .205, .05, '#3b3230', 0, -.13, 0, 9); }), sugar: part(k => k.add(new THREE.SphereGeometry(.24, 7, 5).scale(1.2, .8, 1), '#f1e8d2', 0, 0, 0)), timber: part(k => { for (const x of [-.12, .1]) k.add(new THREE.CylinderGeometry(.09, .09, 1.1, 7), '#9a6a3a', x, 0, 0, Math.PI / 2); }), gold: part(k => { k.box(.42, .22, .32, '#7d5230', 0, -.12, 0); for (const [x, z] of [[-.1, 0], [.09, .05], [0, -.07]]) k.add(new THREE.DodecahedronGeometry(.11, 0), '#ffc93a', x, .13, z); }), food: part(k => { k.box(.42, .2, .3, '#a87a44', 0, -.12, 0); for (const x of [-.1, .08]) k.add(new THREE.ConeGeometry(.07, .34, 4), '#a9c4d4', x, .1, 0, 1.3); }),
     };
     this.tmp = { a: new M4(), b: new M4(), c: new M4(), q: new THREE.Quaternion(), e: new THREE.Euler(), v: new V3(), s: new V3(), col: new THREE.Color() };
   }
@@ -206,6 +221,7 @@ export class View {
     const inner = this.kits[key].group(), g = new THREE.Group(), o = OFF[type]; if (o) { inner.position.set(o[0], 0, o[1]); inner.scale.setScalar(o[2]); } g.add(inner);
     const D = DEFS[type];
     if (['tavern', 'distillery', 'barracks', 'mansion', 'lumber'].includes(type)) { const m = new THREE.Mesh(this.box1 ||= new THREE.BoxGeometry(1, 1, 1), this.stone ||= new THREE.MeshStandardMaterial({ color: '#8c8074', roughness: .95 })); m.scale.set(D.w * .94, 3, D.d * .9); m.position.y = -1.52; m.receiveShadow = true; g.add(m); }
+    if (type === 'goldmine') { const m = new THREE.Mesh(this.box1 ||= new THREE.BoxGeometry(1, 1, 1), this.dirt ||= new THREE.MeshLambertMaterial({ color: '#7b6a57' })); m.scale.set(6, 7, 6); m.position.y = -3.5; m.receiveShadow = m.castShadow = true; g.add(m); }
     if (type === 'plantation') { this.caneG ||= cane.geometry(); const pts = []; for (let r = -3; r <= 3; r++) for (let i = 0; i < 11; i++) { const x = -4.6 + i * .9, z = r * 1.1; if (!(x < -1 && z < -1)) pts.push([x, z]); } const m = new THREE.InstancedMesh(this.caneG, MAT, pts.length), o = new THREE.Object3D(); pts.forEach(([x, z], i) => { o.position.set(x + (hash(i, 7) - .5) * .3, 0, z); o.rotation.y = i; o.scale.setScalar(.8 + hash(i, 8) * .35); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; g.add(m); }
     if (type === 'cannon') { this.kits.gun ||= MODELS.cannonGun(); const gun = this.kits.gun.group(); gun.position.y = 7.7; g.add(gun); g.gun = gun; }
     const out = new THREE.Group(), flat = type === 'gate' ? 1 : type === 'plantation' ? .94 : SIZE; g.scale.set(flat, SIZE, flat); out.add(g); out.gun = g.gun; return out;
@@ -295,6 +311,8 @@ export class View {
     this.time += dt; this.simTime = sim.time; const T = this.time; this.waterU.t.value = 3 + T; this.updateCam(dt);
     const wantMood = sim.phase === 'siege' ? 1 : sim.phase === 'prep' ? .25 : 0; this.mood += (wantMood - this.mood) * Math.min(1, dt * .4); const m = this.mood;
     this.skyU.mood.value = m; this.sun.intensity = lerp(3.6, 2.3, m); this.sun.color.set('#ffd09a').lerp(this.tmp.col.set('#ff9a62'), m); this.hemi.intensity = lerp(1.25, .95, m); this.scene.fog.color.set('#f3b98c').lerp(this.tmp.col.set('#6d3d38'), m); this.waterU.mood.value = m; this.cloudMat.color.set('#ffd8c0').lerp(this.tmp.col.set('#6a4a50'), m); this.cloudMat.emissiveIntensity = lerp(.35, .12, m);
+    this.nightK += ((sim.night ? 1 : 0) - this.nightK) * Math.min(1, dt * .5); const N = this.nightK < .002 ? 0 : this.nightK, mix = (c, to) => c.lerp(this.tmp.col.set(to), N);
+    this.skyU.night.value = this.waterU.night.value = N; this.sun.intensity = lerp(this.sun.intensity, 1.25, N); mix(this.sun.color, '#a9c4ff'); this.hemi.intensity = lerp(this.hemi.intensity, .95, N); mix(this.hemi.color.set('#a9cdf2'), '#5f82c4'); mix(this.scene.fog.color, '#1b2a44'); mix(this.cloudMat.color, '#28344f'); this.cloudMat.emissiveIntensity *= 1 - N * .9;
     this.crater.intensity = 420 + Math.sin(T * 3) * 60; this.blast.intensity *= Math.exp(-dt * 9); this.lava.color.setRGB(4.2 + Math.sin(T * 2) * .5, .95 + Math.sin(T * 2.3) * .12, .12).multiplyScalar(this.glow);
     const bob = (g, i) => { g.position.y = Math.sin(T * .9 + i) * .16; g.rotation.z = Math.sin(T * .7 + i) * .022; }; bob(this.pirate, 0); bob(this.sloop, 2); this.merchant.visible = sim.phase === 'offer' || (this.merchant.visible && this.merchant.position.x < 160); if (this.merchant.visible) { bob(this.merchant, 4); if (sim.phase !== 'offer') this.merchant.position.x += dt * 7; }
     this.syncBuildings(sim, dt); this.syncPeople(sim, alpha, dt, ui); this.syncShips(sim, alpha, dt);
@@ -314,6 +332,7 @@ export class View {
       const hurt = b.done && b.hp < b.max * .55; if ((b.fire > 0 || hurt) && Math.random() < dt * (b.fire > 0 ? 9 : 2)) { const x = b.x + (Math.random() - .5) * b.w * .7, z = b.z + (Math.random() - .5) * b.d * .7, y = b.y + 2 + Math.random() * 2; this.puff(x, y + 1, z, { life: 2.6, r0: 1, r1: 3.6, vx: -.8, vy: 2.4, color: '#3a3335', op: .65 }); if (b.fire > 0) { this.puff(x, y, z, { life: .6, r0: 1.5, r1: .6, vy: 2.6, color: '#ff7a1e', hot: 3, add: true, op: .95 }); this.puff(x, y - .6, z, { life: .5, r0: 1.2, r1: .4, vy: 2, color: '#ffc23a', hot: 3, add: true, op: .9 }); } }
       if (b.done && b.type === 'tavern') { tav = b; if (Math.random() < dt * 1.6) this.puff(b.x + 2.4 * SIZE, b.y + 9.6 * SIZE, b.z - 2 * SIZE, { life: 3, r0: .4, r1: 1.7, vx: -.8, vy: 1.2, op: .45 }); }
       if (b.done && b.type === 'distillery' && b.busy) { b.busy = Math.max(0, b.busy - dt * .3); if (Math.random() < dt * 3) { const r = b.rot * Math.PI / 2, ox = -3.1 * SIZE, oz = -1.7 * SIZE; this.puff(b.x + ox * Math.cos(r) + oz * Math.sin(r), b.y + 8.8 * SIZE, b.z - ox * Math.sin(r) + oz * Math.cos(r), { life: 4, r0: .6, r1: 2.8, vx: -1.2, vy: 1.5, op: .55, color: '#a8979a' }); } }
+      if (b.done && b.type === 'goldmine' && Math.random() < dt * .8) this.puff(b.x + (Math.random() - .5) * 3, b.y + 2.6, b.z + 1, { life: .5, r0: .15, r1: .5, vy: .3, color: '#ffd860', hot: 3, add: true, op: .9 });
       if (b.done && b.type === 'mansion' && g.scaf) g.scaf = null;
     }
     for (const [id, g] of this.meshes) if (!sim.buildings.some(b => b.id === id)) { this.scene.remove(g); if (g.scaf) this.scene.remove(g.scaf); this.meshes.delete(id); }

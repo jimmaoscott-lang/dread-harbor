@@ -50,6 +50,23 @@ Without a watchtower, the first clue is a cannonball.
 **Medals:** lose no villagers; never raise militia; win after raiding the ship.
 **Hook for Mission 2:** someone in town told Spain where to land.
 
+## Mission 2: "A Rat in the Rum"
+**Start:** the town after Mission 1, dented, with two squads.
+**Goal:** dig up 2,000 gold and keep the mansion standing. Gold is spendable; the count is everything ever dug.
+
+**Gold veins:** north beach (richest, most exposed), west slope, and behind the town (poorest, safest).
+
+**Attacks**, each set off by gold dug:
+1. 150 gold: a night raid, one ship on the north beach.
+2. 800 gold: one ship at the harbor, one in the north.
+3. 2,000 gold: the treasure fleet, two ships on each side.
+
+The alarm bell and early warning reach the north only through a watchtower. More than two mines upsets the Faithful.
+
+**Still to build (part 2):** the spy. One faction, different each time, sets fires, steals gunpowder and opens gates. Collect clues, accuse, and if right, feed Spain a false landing spot.
+
+Games save on their own, in the browser, every 15 seconds and when you leave.
+
 ## Teaching prompts
 Barnaby, the last governor's nervous assistant, teaches Mission 1.
 - One short prompt at a time, when it is needed, with the relevant button or spot glowing
@@ -60,5 +77,4 @@ Barnaby, the last governor's nervous assistant, teaches Mission 1.
 - After Mission 1 he becomes an adviser
 
 ## Ideas for later
-- Gold mine (requested)
 - Cattle ranch and banana farm, with their own resource maps

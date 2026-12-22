@@ -5,7 +5,7 @@ Runs in the browser with Three.js.
 
 ![Concept render of the island](concept/island.png)
 
-**Status:** Mission 1, "Under New Management", is playable from start to finish.
+**Status:** Mission 1, "Under New Management", and the first part of Mission 2, "A Rat in the Rum", are playable from start to finish.
 
 ## Play
 Double-click `index.html` (Chrome or Edge). No install or internet needed.
@@ -17,6 +17,7 @@ Double-click `index.html` (Chrome or Edge). No install or internet needed.
 - `npm run test:controls` checks every mouse control and the resource map in a real browser
 - `node tests/matrix.mjs v` prints the balance table
 - `node tests/browser.mjs raid` (or `tax`, `pass`) plays the mission in a real browser with mouse and keyboard
+- `npm run test:mission2` plays Mission 2 in a real browser, saving and loading included; `node tests/matrix2.mjs` prints its balance table
 
 ## Where things are
 - `src/data.js`: every balance number

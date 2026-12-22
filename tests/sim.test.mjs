@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim, DT } from '../src/sim.js';
 import { TIMBER_DEAL } from '../src/data.js';
-import { LESSONS } from '../src/lessons.js';
-import { play } from './bot.mjs';
+import { LESSONS, LESSONS2 } from '../src/lessons.js';
+import { play, play2 } from './bot.mjs';
+import { VEINS } from '../src/terrain.js';
+import { FLANKS } from '../src/sim.js';
 const run = (s, secs) => { for (let i = 0; i < secs / DT && !s.over; i++) s.tick(); };
 const rich = () => { const s = new Sim(5); s.res.gold = s.res.timber = 5000; s.res.food = 900; return s; };
 const siege = (s, choice = 'tax') => { s.phase = 'offer'; s.choose(choice); s.timer = 1; run(s, 2); };
@@ -64,3 +66,25 @@ test('selling by hand: exact amounts, never below zero, not during an attack', (
   const s = rich(); s.res.food = 25; const g = s.res.gold; assert.equal(s.sellNow('food'), ''); assert.equal(s.sellNow('food'), ''); assert.equal(s.res.food, 5); assert.equal(s.res.gold, g + 24); assert.equal(s.sellNow('food'), 'Not enough to sell'); assert.equal(s.res.food, 5);
   s.res.food = 500; siege(s, 'tax'); assert.match(s.sellNow('food'), /attack/); assert.ok(s.batch('timber').gold < TIMBER_DEAL.gold);
 });
+
+// ---- Mission 2 ----
+const two = () => { const s = new Sim(5, 2); s.res.gold = s.res.timber = 5000; s.res.food = 900; return s; };
+const raidNow = (s, n) => { s.raid = n; s.mined = 5000; const p = s.nearestSpot('goldmine', 12, -34); s.place('goldmine', p.x, p.z); run(s, 25); s.timer = 1; run(s, 2); assert.equal(s.phase, 'siege'); };
+test('gold mines only go on veins, and the north vein is the richest', () => {
+  const s = two(), rate = VEINS.map(([x, z]) => { const p = s.nearestSpot('goldmine', x, z); assert.ok(p && Math.hypot(p.x - x, p.z - z) < 9, `${x},${z}`); return s.output('goldmine', p.x, p.z); });
+  assert.ok(rate[0] > rate[1] && rate[0] > rate[2], rate.join()); assert.match(s.canPlace('goldmine', 10, 18).reason, /gold|already/); for (const l of LESSONS2) if (l.at) assert.ok(s.nearestSpot(l.tool, l.at.x, l.at.z));
+});
+test('a mine delivers what the map promised', () => { const s = two(), p = s.nearestSpot('goldmine', 12, -34); s.raid = 2; s.res.food = 5000; s.place('goldmine', p.x, p.z); run(s, 70); const m = s.mined; run(s, 240); const real = (s.mined - m) / 4, est = s.output('goldmine', p.x, p.z); assert.ok(Math.abs(real - est) / est < .3, `real ${real} estimate ${est}`); });
+test('attacks match the plan: night raid in the north only, then both beaches', () => {
+  const a = two(); raidNow(a, 0); assert.ok(a.night); run(a, 3); assert.deepEqual(a.ships.map(q => q.grp), ['north']); const b = two(); raidNow(b, 2); assert.ok(!b.night); run(b, 42); assert.equal(b.ships.filter(q => q.grp === 'north').length, 2); assert.equal(b.ships.filter(q => q.grp === 'dock').length, 2);
+});
+test('the bell and the early warning reach the north only through a watchtower', () => {
+  const s = two(), v = s.villagers[0]; v.x = 12; v.z = -34; s.bell = true; assert.equal(s.hearsBell(v), false); assert.equal(s.westTower(), false); const t = s.nearestSpot('watchtower', 4, -30); s.place('watchtower', t.x, t.z); run(s, 20); v.x = 12; v.z = -34; assert.ok(s.hearsBell(v)); assert.ok(s.westTower()); assert.ok(Math.abs(FLANKS.north.at.x - 12) < 2);
+});
+test('a saved game continues exactly as if it had never stopped, even mid-battle', () => {
+  for (const mk of [() => { const s = new Sim(9); run(s, 40); return s; }, () => { const s = two(); raidNow(s, 1); run(s, 70); assert.ok(s.units.some(u => u.side === 'e')); return s; }]) {
+    const a = mk(), b = Sim.load(a.save()), sum = s => JSON.stringify([s.time, s.rs, s.res, s.mined, s.phase, s.units.map(u => [u.id, u.x, u.z, u.hp]), s.villagers.map(v => [v.x, v.z, v.state]), s.buildings.map(q => [q.id, q.hp])]);
+    assert.equal(sum(a), sum(b)); run(a, 60); run(b, 60); assert.equal(sum(a), sum(b)); assert.ok(b.villagers.every(v => !v.job || b.buildings.includes(v.job)));
+  }
+});
+for (const [skill, won] of [['idle', false], ['novice', false], ['good', true]]) test(`mission 2, ${skill} player: ${won ? 'wins' : 'loses'}`, () => { const r = play2({ skill, seed: 77 }); assert.equal(r.won, won, r.summary); for (const u of [...r.sim.units, ...r.sim.villagers]) assert.ok(Number.isFinite(u.x + u.y + u.z)); });

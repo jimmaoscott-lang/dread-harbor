@@ -155,6 +155,17 @@ export const MODELS = {
   for (const [n, y] of [[4, .4], [3, 1.05], [2, 1.7]]) for (let i = 0; i < n; i++) k.add(new THREE.CylinderGeometry(.36, .36, 4, 8), '#8a5a30', -5.5, y, (i - (n - 1) / 2) * .75, 0, 0, Math.PI / 2, .12);
     return k;
   },
+  goldmine() {
+    const k = new Kit(), rock = ['#6f645c', '#7d7066', '#5f554f', '#8a7c6e'];
+    for (const [x, y, z, s] of [[-1.7, 1, -1.5, 2], [1.7, .9, -1.6, 2.1], [0, 1.9, -1.9, 2.2], [-2.3, .4, .2, 1.3], [2.3, .4, .1, 1.35], [-.9, 3.1, -1.7, 1.3], [1.1, 2.9, -1.8, 1.4]]) k.add(new THREE.DodecahedronGeometry(s, 0), pick(rock), x, y, z, rr(0, 3), rr(0, 3), 0, .12);
+    k.box(2, 2.5, 1.4, '#17110f', 0, 0, .05, 0, 0, 0, 0); // the dark way in
+    for (const s of [-1, 1]) k.box(.34, 2.9, .4, '#6b4529', s * 1.15, 0, .95, 0, 0, s * .05); k.box(3.1, .4, .5, '#7d5230', 0, 2.8, .95); k.beam(-1.1, 1.9, 1, -.4, 2.8, 1, .1, '#6b4529'); k.beam(1.1, 1.9, 1, .4, 2.8, 1, .1, '#6b4529');
+    for (const s of [-.42, .42]) k.box(.09, .1, 3, '#55585e', s, .06, 2, 0, 0, 0, 0); for (let i = 0; i < 5; i++) k.box(1.3, .07, .2, '#5b3a24', 0, 0, .8 + i * .55);
+    k.box(1.15, .7, 1.3, '#7d5230', 0, .42, 2.3); k.box(1.25, .1, 1.4, '#3b3230', 0, 1.06, 2.3); for (const x of [-.45, .45]) for (const z of [1.9, 2.7]) k.add(new THREE.CylinderGeometry(.24, .24, .1, 10), '#33343a', x * 1.25, .28, z, 0, 0, Math.PI / 2);
+    for (let i = 0; i < 9; i++) k.add(new THREE.DodecahedronGeometry(rr(.17, .3), 0), '#fff', rr(-.4, .4), 1.2 + rr(0, .25), 2.3 + rr(-.45, .45), rr(0, 3), 0, 0, 0, k.gold);
+    for (const [x, y, z] of [[-1.9, 1.9, -.1], [2.1, 1.7, -.1], [.3, 3.7, -.7], [-2.6, .9, 1.1], [2.7, .8, .9]]) k.add(new THREE.OctahedronGeometry(.27, 0), '#fff', x, y, z, .5, .6, .2, 0, k.gold);
+    k.crate(-2.1, 0, 2.1); k.barrel(2.2, 0, 2.2); k.lantern(1.5, 2.2, 1.3, .2); return k;
+  },
   fishing() {
   const k = new Kit(); for (const a of [-1.6, 0, 1.6]) for (const b of [-1.5, 1.5, 4]) k.cyl(.14, .16, 4, '#5b3a24', a, -3, b, 6);
   k.box(4.2, .2, 7, '#93683c', 0, .9, 1.4); k.frame(3.4, 2.1, 2.8, '#7fb3c4', 0, 1.1, -.3); k.roof(3.4, 2.8, 1.6, '#c79a4e', 0, 3.2, -.3, .5, 4, .08); k.win(.8, 1.8, 1.12); k.box(.8, 1.5, .1, '#4a2f1d', -.7, 1.1, 1.13);

@@ -44,3 +44,27 @@ export function play({ choice = 'tax', skill = 'good', seed = 11, limit = 3600, 
   const m = s.buildings.find(b => b.type === 'mansion');
   return { sim: s, won: s.phase === 'won', time: s.time, offer: marks.offer, summary: `${skill}/${choice}#${seed}: ${s.phase} t=${Math.round(s.time)} offer=${Math.round(marks.offer || 0)} siege=${Math.round(s.siegeT)} kills=${s.kills}/${s.enemyTotal} mansion=${Math.round(m?.hp || 0)} deaths=${s.deaths} squads=${s.squads.length} men=${s.units.length} morale=${Math.round(s.morale)} gold=${Math.round(s.res.gold)} lostB=${s.stats.lost} pop=${s.villagers.length}` };
 }
+// Mission 2. 'novice' guards only the harbor, 'medium' splits three squads between the beaches with two towers, 'good' does it with a full army.
+export function play2({ skill = 'good', seed = 11, limit = 4200, log = false, vein = 'north' } = {}) {
+  const s = new Sim(seed, 2), marks = [], L = (...a) => log && console.log(Math.round(s.time) + 's', ...a), at = { north: [12, -34], near: [-6, -21] }[vein];
+  s.setSelling('timber', true); s.setSelling('food', true); s.repairAll();
+  const good = skill !== 'novice' && skill !== 'idle', queue = [['goldmine', ...at], ['shack', 16, 9], ['fishing', -20, 30]];
+  const war = skill === 'idle' ? [['goldmine', 8, -30]] : skill === 'medium' ? [['cannon', 12, -26], ['goldmine', 16, -32], ['cannon', -8, 26], ['watchtower', 4, -30]] : good ? [['cannon', 12, -26], ['shack', -8, 2], ['cannon', -8, 26], ['goldmine', 16, -32], ['watchtower', 4, -30], ['cannon', 12, 27], ['barracks', 34, 16], ['shack', 20, 12], ['cannon', 18, -26]] : [['cannon', -8, 26], ['goldmine', 16, -32], ['watchtower', 12, 24], ['shack', -8, 2]];
+  let next = 0, was = '';
+  while (!s.over && s.time < limit) {
+    s.tick(); for (const e of s.drain()) { if (e.type === 'toast') L(e.text); if (e.type === 'warn' || e.type === 'repelled') { marks.push(`${e.type}${e.raid}@${Math.round(s.time)}`); L(e.type, e.raid, 'mined', s.mined, JSON.stringify(s.res), 'men', s.units.filter(u => u.side === 'p').length); } }
+    if (s.time < next) continue; next = s.time + 1.5;
+    const q = queue.length ? queue : war; if (q.length) { const [t, x, z] = q[0], r = near(s, t, x, z); if (r.ok) { q.shift(); L('placed', t, Math.round(r.b.x), Math.round(r.b.z)); } }
+    if (!queue.length && skill !== 'idle') {
+      if (!s.has('goldmine', 1, false) && s.phase === 'town') near(s, 'goldmine', ...at);
+      if (s.res.powder < 20 && s.res.gold > 60) s.buyPowder(); if (war.length && s.res.timber < 35 && s.res.gold > 215) s.buyTimber(); if (s.phase === 'town') s.repairAll();
+      if (good && s.regulars < (skill === 'medium' ? 3 : s.capacity) && s.res.gold > (s.has('cannon') ? 160 : 330)) s.hire(s.regulars % 2 ? 'cutlass' : 'musketeer');
+    }
+    if (skill === 'idle') continue;
+    const key = s.phase + s.raid + s.squads.length; if (key !== was && s.phase !== 'siege') { was = key; const only = s.phase === 'town' || (s.wave && !s.wave.ships); s.squads.forEach((q, i) => { const north = good && (only || i % 2 === 0 || i > 3), [x, z] = north ? [[12, -38], [8, -36], [17, -37], [12, -33], [6, -32], [18, -32]][i % 6] : [[2, 24], [6, 22], [-2, 23], [9, 23]][i % 4]; s.orderMove(q, x, z); s.setFallback(q, 25, 0); s.setStance(q, q.type === 'musketeer' ? 'hold' : 'defend'); q.placed = true; }); }
+    if (s.phase === 'siege' && s.enemiesOnIsland) for (const q of s.squads) if (!q.routed && s.time > (q.next || 0) && !s.units.some(u => u.side === 'e' && Math.hypot(u.x - q.cx, u.z - q.cz) < 18)) {
+      const foe = s.units.filter(u => u.side === 'e' && !s.hidden(u)).sort((a, b) => Math.hypot(a.x - q.cx, a.z - q.cz) - Math.hypot(b.x - q.cx, b.z - q.cz))[0]; if (foe && (good || s.siegeT > 60) && s.siegeT > (s.wave.ships ? 75 : 20)) { s.orderMove(q, foe.x, foe.z); q.next = s.time + 6; }
+    }
+  }
+  return { sim: s, won: s.phase === 'won', time: s.time, summary: `${skill}/${vein}#${seed}: ${s.phase} t=${Math.round(s.time)} raid=${s.raid} mined=${s.mined} [${marks.join(' ')}] kills=${s.kills} deaths=${s.deaths} minesLost=${s.minesLost} mansion=${Math.round(s.buildings.find(b => b.type === 'mansion')?.hp || 0)} squads=${s.squads.length} morale=${Math.round(s.morale)} gold=${Math.round(s.res.gold)} pop=${s.villagers.length}` };
+}

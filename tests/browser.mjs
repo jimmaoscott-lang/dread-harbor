@@ -15,7 +15,7 @@ async function build(type, x, z, dist) { for (let i = 0; i < 40; i++) { const c 
 try {
   await page.waitForFunction('game.tuned', { timeout: 20000 }); console.log('graphics picked:', await G(() => game.view.q + ' ' + JSON.stringify(game.cost)));
   const until = async id => { for (let i = 0; i < 40; i++) { if (await lesson() === id) return true; await wait(150); } return false; };
-  await page.click('#play'); await wait(500); ok(await lesson() === 'camera', 'Barnaby opens with the camera lesson');
+  await page.click('.mis[data-m="1"]'); await wait(500); ok(await lesson() === 'camera', 'Barnaby opens with the camera lesson');
   { await wait(900); const c0 = await G(() => ({ ...game.view.cam })), g0 = await G(() => game.view.ground(800, 420)); await page.mouse.move(800, 420); await page.mouse.down(); await page.mouse.move(700, 380, { steps: 5 }); await page.mouse.up(); const g1 = await G(() => { game.view.updateCam(0); return game.view.ground(700, 380); }); ok(Math.hypot(g0.x - g1.x, g0.z - g1.z) < 3, 'dragging moves the map and the ground follows the pointer');
     await page.mouse.move(800, 420); await page.mouse.down({ button: 'middle' }); await page.mouse.move(900, 440, { steps: 4 }); await page.mouse.up({ button: 'middle' }); ok(await G(y => Math.abs(game.view.cam.yaw - y) > .3, c0.yaw), 'wheel-button drag turns the view'); await page.mouse.wheel({ deltaY: -240 }); await wait(100); ok(await G(d => game.view.cam.dist < d, c0.dist), 'wheel zooms');
     await page.mouse.move(800, 420); await page.mouse.down(); await page.mouse.move(400, 420, { steps: 5 }); await page.mouse.up(); } ok(await until('fishing'), 'moving the view clears it, next is fishing');

@@ -72,6 +72,10 @@ export function shore(ax, az, bx, bz) {
   return { x: bx, z: bz };
 }
 
+// ---- gold: where the veins are; nothing much grows on them ----
+export const VEINS = [[12, -36, 13, 1], [-46, -17, 10, .72], [-6, -21, 9, .45]]; // x, z, reach, richness
+const bare = (x, z) => (x > -2 && x < 25 && z < -17 && Math.hypot((x - 11) / 14, (z + 33) / 18) < 1) || Math.hypot(x + 46, z + 15) < 7.5 || Math.hypot(x + 6, z + 19) < 6.5;
+
 // ---- trees (used for looks and for siting lumber camps) ----
 export const TREES = [], PALMS = [];
 {
@@ -83,10 +87,12 @@ export const TREES = [], PALMS = [];
     else if (y > 2.4 && y < 19 && TREES.length < 1050 && (fbm(x * .08, z * .08) > .47 || y > 6) && !(z > -3 && x > -30 && x < 42) && !fertile(x, z)) TREES.push([x, z, rr(.65, 1.25) * (r < 30 ? .85 : 1), 0]);
   }
 }
+for (const L of [TREES, PALMS]) L.splice(0, L.length, ...L.filter(t => !bare(t[0], t[1])));
 export const treesNear = (x, z, r) => { let n = 0; for (const t of TREES) if ((t[0] - x) ** 2 + (t[1] - z) ** 2 < r * r) n++; return n; };
 
 // ---- natural resources, 0 (none) to 1 (best) ----
 export const soil = (x, z) => clamp(1.3 - .72 * Math.hypot((x - FERTILE.x) / FERTILE.rx, (z - FERTILE.z) / FERTILE.rz) + (noise(x * .11 + 3, z * .11 + 8) - .5) * .35, 0, 1);
+export const gold = (x, z) => { let g = 0; for (const [a, b, r, n] of VEINS) g = Math.max(g, n * clamp(1.5 * (1 - Math.hypot(x - a, z - b) / r), 0, 1)); return g; };
 export const forest = (x, z) => clamp(treesNear(x, z, 13) / 45, 0, 1);
 export const fish = (x, z) => { // open water close by, richer where the shoals are
   let wet = 0, n = 0; for (let r = 6; r <= 15; r += 4.5) for (let a = 0; a < 6.28; a += .52) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; n++; if (H(X, Z) < -.2) wet += .45 + 1.1 * noise(X * .045 + 31, Z * .045 + 17); } return clamp(wet / n * 2, 0, 1);
