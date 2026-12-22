@@ -50,3 +50,7 @@ h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0;line-height:1.15}
 #pop{padding:2px 7px;margin:-2px 0;border-radius:6px;color:inherit;background:none}#pop:hover{background:var(--sea2)}#pop em{font-style:normal;font-size:12px;font-weight:700;padding:1px 6px;border-radius:9px;background:var(--sea2);white-space:nowrap}#pop em.bad{background:#c8372d;color:#fff}#folkp,#folkm{justify-self:start;align-self:start;grid-column:1/-1;color:var(--paper)}
 @media(max-width:1290px){#pop em{font-size:11px;padding:1px 5px}}
 @media(max-width:800px){#bar .b span{font-size:9px}}
+#squads{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}#squads>*{flex:none}
+#squads.slim{gap:3px}.slim .sq{grid-template-columns:20px 1fr auto;gap:0 6px;padding:2px 7px;align-items:baseline;font-size:13px}.slim .sq em{font-size:15px;grid-row:span 2}.slim .sq span{grid-column:2/-1;display:flex;gap:4px}.slim .sq span i{flex:1;height:4px;margin:1px 0 2px}.slim .sq b{white-space:nowrap}
+.army #barnaby{left:204px}
+@media(max-width:1290px){.army #barnaby{left:154px}.slim .sq{font-size:11px;padding:1px 5px;grid-template-columns:15px 1fr auto;gap:0 4px}.slim .sq em{font-size:13px}}
