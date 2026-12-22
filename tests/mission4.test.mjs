@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Sim, DT } from '../src/sim.js';
+import { NATIONS, CAPTAINS, CREW, PLUNDER_GOAL } from '../src/data.js';
+import { anger, gift, giftCost, pay, recall, odds, hireCaptain, nationAt } from '../src/crew.js';
+import { play, play4 } from './bot.mjs';
+const run = (s, secs, until) => { for (let i = 0; i < secs / DT && !s.over; i++) { s.tick(); if (until?.()) return true; } return false; };
+const cove = (seed = 5, level = 0) => { const s = new Sim(seed, 4, level); s.res.gold = 3000; s.res.timber = 900; const p = s.nearestSpot('cove', 30, 30); assert.ok(p); assert.ok(s.place('cove', p.x, p.z).ok); run(s, 60, () => s.crew); assert.ok(s.crew); return s; };
+const K = Object.keys(NATIONS);
+
+test('the cove goes by the water, once, and brings a captain', () => { const s = cove(); assert.ok(CAPTAINS[s.crew.captain]); assert.match(s.canPlace('cove', -30, 28).reason || '', /plenty|water|there|steep|wet/i); assert.equal(s.count('cove', false), 1); const t = new Sim(5, 4); assert.match(t.canPlace('cove', 0, -8).reason, /water|there|steep/i); assert.equal(t.crew, null); });
+test('the crew sails on its own, comes back with loot, and somebody minds', () => { const s = cove(); s.crew.captain = 'cobb'; assert.ok(run(s, 40, () => s.crew.state === 'out')); const k = s.crew.target, g = s.temper[k]; assert.ok(run(s, 120, () => s.crew.state === 'port')); assert.ok(s.plunder > 0); assert.equal(s.reports.length, 1); assert.ok(s.temper[k] > g); assert.equal(s.reports[0].k, k); });
+test('orders are obeyed: who to rob, staying home', () => {
+  const s = cove(7); s.crew.captain = 'cobb'; for (const k of K) s.crew.leave[k] = k !== 'dutch'; for (let i = 0; i < 3; i++) { assert.ok(run(s, 200, () => s.crew.state === 'out')); assert.equal(s.crew.target, 'dutch'); run(s, 120, () => s.crew.state === 'port'); }
+  s.crew.sail = false; assert.ok(!run(s, 60, () => s.crew.state === 'out')); s.crew.sail = true; for (const k of K) s.crew.leave[k] = true; assert.ok(!run(s, 60, () => s.crew.state === 'out'));
+});
+test('Black Maud sometimes ignores the list', () => { let rogue = 0; for (let i = 1; i < 25; i++) { const s = cove(i * 7); s.crew.captain = 'maud'; s.crew.leave.spain = true; run(s, 60, () => s.crew.state === 'out'); if (s.crew.target === 'spain') { rogue++; assert.ok(s.crew.rogue); } } assert.ok(rogue > 1 && rogue < 14, rogue); });
+test('lent squads leave the island, still count toward the limit, and come back', () => {
+  const s = cove(); const q = s.squads[0], n = s.squads.length, men = s.units.length; q.aboard = true; const before = odds(s, 'spain', 1, 0); assert.ok(odds(s, 'spain', 1, 1) > before); assert.ok(run(s, 60, () => s.crew.state === 'out')); assert.equal(s.squads.length, n - 1); assert.ok(s.units.length < men); assert.equal(s.regulars, n);
+  const b = Sim.load(structuredClone(s.save())); assert.equal(b.lent.length, 1); assert.ok(run(b, 150, () => b.crew.state === 'port')); assert.equal(b.squads.length, n); assert.ok(b.units.some(u => u.sq === b.squads.at(-1))); run(b, 20); assert.ok(b.squads.at(-1).units.every(u => u.x < 60));
+});
+test('calling them home early: no loot, no trouble', () => { const s = cove(); run(s, 60, () => s.crew.state === 'out'); run(s, 6); const T = { ...s.temper }; assert.equal(recall(s), ''); assert.ok(run(s, 30, () => s.crew.state === 'port')); assert.equal(s.plunder, 0); assert.ok(s.temper[K[1]] <= T[K[1]] + .1); assert.ok(recall(s)); });
+test('gifts and payments calm, and gifts get dearer', () => { const s = cove(); s.temper.france = 70; const c = giftCost(s, 'france'); assert.equal(gift(s, 'france'), ''); assert.equal(s.temper.france, 70 - CREW.soothe); assert.ok(giftCost(s, 'france') > c); s.temper.england = 70; s.crew.sail = false; s.askT = 0; assert.ok(run(s, 40, () => s.demand)); const k = s.demand.k, t = s.temper[k]; assert.equal(pay(s), ''); assert.ok(s.temper[k] < t); assert.equal(s.demand, null); assert.ok(pay(s)); });
+test('each furious neighbor attacks in its own way, under its own flag', () => {
+  for (const [k, where] of [['spain', 'dock'], ['england', 'dock'], ['france', 'west'], ['dutch', 'north']]) { const s = new Sim(9, 4); s.temper[k] = 95; s.townT = 30; run(s, 1); assert.equal(s.phase, 'prep', k); assert.deepEqual(s.foes, [k]); s.timer = 1; run(s, 6); assert.deepEqual([...new Set(s.ships.map(q => q.grp))], [where]); assert.ok(s.ships.every(q => q.nat === k)); assert.equal(s.night, k === 'dutch'); assert.ok(s.more); }
+  const s = new Sim(9, 4); assert.equal(nationAt(new Sim(9, 2), 'north'), 'spain'); assert.ok(s.wave);
+});
+test('beating a fleet calms its nation', () => { const s = new Sim(9, 4); s.temper.france = 95; s.townT = 30; run(s, 1); s.repelled(); assert.ok(s.temper.france <= 42); assert.equal(s.phase, 'town'); assert.equal(s.foes.length, 0); });
+test('half the plunder brings one attack, all of it the last one', () => { const s = new Sim(9, 4, 1); s.plunder = PLUNDER_GOAL / 2; s.townT = 30; run(s, 1); assert.equal(s.phase, 'prep'); assert.ok(!s.final && s.more); s.repelled(); s.plunder = PLUNDER_GOAL; run(s, 18); assert.ok(s.final); assert.equal(s.foes.length, 3); assert.ok(!s.more); });
+test('nobody sails during an attack, and a returning ship waits', () => { const s = cove(); run(s, 60, () => s.crew.state === 'out'); s.phase = 'siege'; s.foes = ['spain']; s.westSpawned = true; s.siegeT = 0; s.ships.push({ id: 999, x: 500, z: 500, px: 0, pz: 0, tx: 500, tz: 500, hp: 1e6, max: 1e6, crew: 5, landings: [{ x: 0, z: 0 }], grp: 'dock', state: 'bombard', t: -1e6, cd: 1e6, launch: 1e6 }); run(s, 110); assert.equal(s.crew.state, 'out'); assert.ok(s.crew.waiting); s.ships = []; s.phase = 'town'; assert.ok(run(s, 20, () => s.crew.state === 'port')); });
+test('a captain can be replaced, for a price', () => { const s = cove(); const c = s.crew.captain, g = s.res.gold; s.crew.state = 'port'; assert.equal(hireCaptain(s), ''); assert.notEqual(s.crew.captain, c); assert.equal(s.res.gold, g - CREW.captain); });
+test('saving in the middle changes nothing', () => { const a = cove(12, 1); run(a, 50); const b = Sim.load(structuredClone(a.save())); run(a, 90); run(b, 90); const f = s => [s.time, s.rs, s.plunder, s.temper, s.crew, s.res, s.units.length]; assert.deepEqual(f(a), f(b)); });
+test('Mission 4 opens on a Mission 1 island too', () => { const a = play({ skill: 'ready', choice: 'tax', seed: 11 }); assert.ok(a.won); const s = Sim.carry(a.sim.save(), 1, 4); assert.equal(s.mission, 4); assert.ok(s.carried && !s.crew && s.temper.spain); run(s, 30); assert.equal(s.phase, 'town'); });
+test('doing nothing loses; spreading the trouble around wins on Dread Pirate', () => { assert.ok(!play4({ skill: 'idle', level: 2 }).won); const r = play4({ skill: 'balanced', level: 2, seed: 22 }); assert.ok(r.won, r.summary); });

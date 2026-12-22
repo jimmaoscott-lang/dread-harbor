@@ -14,6 +14,11 @@ export const LESSONS3 = [
   { id: 'notebook', title: 'The notebook', when: s => s.mission === 3 && s.notes.length >= 3 && s.phase === 'town', done: (s, u) => u.didNotes, glow: '#notes', text: 'Three clues! Open the notebook. Each clue fits two factions, and only one faction should fit them all.' },
   { id: 'guards', title: 'Keeping watch', when: s => s.mission === 3 && s.strikes > 0 && s.phase === 'town', done: s => s.foiled > 0, max: 26, glow: '#b-watchtower', text: 'Watchtowers and soldiers spot the rat early. Everything worth ruining is by the dock or in the middle of town. I only mention it.' },
 ];
+export const LESSONS4 = [
+  { id: 'cove', title: 'The Pirate Cove', when: s => s.mission === 4 && s.time - s.t0 > 10, done: s => started(s, 'cove'), glow: '#b-cove', tool: 'cove', at: { x: 30, z: 30 }, text: 'We are pirates, Governor. I checked. Yet we have not robbed anyone in weeks. Build a Pirate Cove by the water and a captain will come. They always do.', nag: 'Pirate Cove, near the water. The captain is waiting. So is the paperwork.' },
+  { id: 'table', title: 'The captain\'s table', when: s => s.mission === 4 && !!s.crew, done: (s, u) => u.didTable, max: 60, glow: '#table', text: 'They sail on their own. You only say who to rob, who to leave alone, and how bold to be. Open the captain\'s table to give your orders.' },
+  { id: 'temper', title: 'Angry neighbors', when: s => s.mission === 4 && s.phase === 'town' && Object.values(s.temper).some(t => t >= 55), done: (s, u) => u.didGift, max: 40, glow: '#table', text: 'Someone out there is getting cross with us. A gift calms them, for a price that goes up. So does leaving them alone, but where is the fun in that?' },
+];
 export const LESSONS = [
   { id: 'pause', urgent: true, title: 'Pausing', when: (s, u) => s.phase === 'siege' && s.siegeT > 14, done: (s, u) => u.didPause, max: 26, glow: '#pause', text: "You can pause time, Governor. I don't ask how. Click Pause, give your orders, then click it again.", nag: 'Pause stops everything. You can still give orders.' },
   { id: 'bell', urgent: true, title: 'Alarm bell', when: s => s.phase === 'siege' && s.dockLanded && !s.bell && !s.retreating, done: s => s.bell, max: 30, glow: '#bell', text: 'Ring the bell! People hide in the mansion when they hear it. I will be there already.' },
@@ -42,9 +47,9 @@ export const LESSONS = [
 ];
 const BASICS = ['pause', 'bell', 'speed', 'trade', 'grove', 'people', 'folk', 'hire', 'fallback', 'powder', 'cannon'];
 export class Barnaby {
-  get all() { return [...LESSONS2, ...LESSONS3, ...LESSONS]; }
+  get all() { return [...LESSONS2, ...LESSONS3, ...LESSONS4, ...LESSONS]; }
   // mission 2 skips the first-day lessons, but still explains anything not yet used
-  list(s) { return s.mission === 1 ? LESSONS : [...(s.mission === 3 ? LESSONS3 : LESSONS2), ...LESSONS.filter(l => BASICS.includes(l.id))]; }
+  list(s) { return s.mission === 1 ? LESSONS : [...(s.mission === 4 ? LESSONS4 : s.mission === 3 ? LESSONS3 : LESSONS2), ...LESSONS.filter(l => BASICS.includes(l.id))]; }
   constructor() { this.on = true; this.known = new Set(); this.cur = null; this.t = 0; this.gap = 0; this.bark = null; this.seen = []; this.cool = {}; }
   say(text, secs = 7) { this.bark = { text, t: secs }; }
   once(id, text, secs) { if (this.cool[id]) return; this.cool[id] = 1; this.say(text, secs); }

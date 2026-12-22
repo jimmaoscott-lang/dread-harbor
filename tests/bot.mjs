@@ -1,5 +1,7 @@
 // Simulated players. They only use actions a real player has.
 import { Sim, DT, WEST_LANDING } from '../src/sim.js';
+import { gift, giftCost, pay, worst } from '../src/crew.js';
+import { NATIONS } from '../src/data.js';
 import { chase, collect, tally, canAccuse, accuse } from '../src/rat.js';
 import { TREES, H } from '../src/terrain.js';
 
@@ -95,4 +97,23 @@ export function play3({ skill = 'detective', seed = 11, level = 0, from = null, 
     }
   }
   return { sim: s, won: s.phase === 'won', summary: `L${level} ${skill}#${seed}: ${s.phase} t=${Math.round(s.time - s.t0)} grow=${s.grow.toFixed(2)} ${s.caught ? 'CAUGHT trap=' + s.trapAt : 'not caught'} clues=${s.notes.length} wrong=${s.wrong.length} strikes=${s.strikes} foiled=${s.foiled} kills=${s.kills} lostB=${s.stats.lost} mansion=${Math.round(s.buildings.find(b => b.type === 'mansion')?.hp || 0)} men=${s.units.length} towers=${s.count('cannon')} morale=${Math.round(s.morale)} gold=${Math.round(s.res.gold)} [${marks.join(' ')}]` };
+}
+// Mission 4. 'idle' does nothing; 'greedy' sails recklessly at everyone and sends no gifts; 'spain' robs only Spain; 'timid' robs only the Dutch, carefully;
+// 'balanced' spreads the robbing around, pays demands, sends gifts and builds where the angriest neighbor lands.
+export function play4({ skill = 'balanced', seed = 11, level = 0, from = null, limit = 2700 } = {}) {
+  const s = from ? Sim.carry(from, level, 4) : new Sim(seed, 4, level), marks = []; s.setSelling('timber', true); s.setSelling('food', true); let next = 0, was = '';
+  const war = skill === 'idle' ? [] : [['cove', 30, 30], ['cannon', 2, 20], ['barracks', 34, 16], ['cannon', -50, 4], ['cannon', 12, -26], ['cannon', 20, 26], ['cannon', -50, 18], ['cannon', 18, -26], ['cannon', -16, 26]];
+  while (!s.over && s.time - s.t0 < limit) {
+    s.tick(); for (const e of s.drain()) { if (e.type === 'warn') marks.push(s.foes.map(k => k[0]).join('') + Math.round(s.time - s.t0)); if (e.type === 'home') marks.push(e.early ? 'x' : e.ok ? '+' + e.value : '-' + e.value); }
+    if (s.time < next || skill === 'idle') continue; next = s.time + 1.5; const c = s.crew;
+    if (c) { c.bold = skill === 'greedy' ? 2 : skill === 'timid' ? 0 : 1; for (const k in NATIONS) c.leave[k] = skill === 'spain' ? k !== 'spain' : skill === 'timid' ? k !== 'dutch' : skill === 'balanced' ? s.temper[k] > 58 && Object.values(s.temper).some(t => t <= 58) : false; }
+    if (skill === 'balanced' && s.phase === 'town') { if (s.demand && s.res.gold > s.demand.gold + 60) pay(s); const k = worst(s)[0]; if (s.temper[k] > 66 && s.res.gold > giftCost(s, k) + 250) gift(s, k); }
+    if (war.length) { const [t, x, z] = war[0]; if (near(s, t, x, z).ok || (t === 'barracks' && s.count('barracks', false) > 1)) war.shift(); }
+    if (s.res.powder < 40 && s.res.gold > 60) s.buyPowder(); if (war.length && s.res.timber < 50 && s.res.gold > 215) s.buyTimber(); if (s.phase === 'town') s.repairAll(); if (s.regulars < s.capacity && s.res.gold > 170) s.hire(s.regulars % 2 ? 'cutlass' : 'musketeer');
+    const key = s.phase + s.raid + s.squads.length + s.side; if (key !== was && s.phase !== 'siege') { was = key; const P = { dock: [2, 24], west: [-54, 8], north: [12, -34] }, w = s.phase === 'prep' ? s.wave : null, L = !w ? ['dock'] : [...(w.ships ? ['dock'] : []), ...(w.flank ? [s.side] : []), ...(w.third ? ['north'] : [])]; s.squads.forEach((q, i) => { const [x, z] = P[L[i % L.length]]; s.orderMove(q, x + (i % 3 - 1) * 5, z + Math.floor(i / 3) * 3); s.setFallback(q, 25, 0); s.setStance(q, q.type === 'musketeer' ? 'hold' : 'defend'); q.placed = true; }); }
+    if (s.phase === 'siege' && s.enemiesOnIsland) for (const q of s.squads) if (!q.routed && s.time > (q.next || 0) && !s.units.some(u => u.side === 'e' && Math.hypot(u.x - q.cx, u.z - q.cz) < 18)) {
+      const foe = s.units.filter(u => u.side === 'e' && !s.hidden(u)).sort((a, b) => Math.hypot(a.x - q.cx, a.z - q.cz) - Math.hypot(b.x - q.cx, b.z - q.cz))[0]; if (foe && s.siegeT > (s.final ? 70 : 30)) { s.orderMove(q, foe.x, foe.z); q.next = s.time + 6; }
+    }
+  }
+  return { sim: s, won: s.phase === 'won', summary: `L${level} ${skill}#${seed}: ${s.phase} t=${Math.round(s.time - s.t0)} grow=${s.grow.toFixed(2)} ${s.crew?.captain} plunder=${Math.round(s.plunder)} trips=${s.trips} attacks=${s.raid + (s.final ? 1 : 0)} kills=${s.kills} lostB=${s.stats.lost} mansion=${Math.round(s.buildings.find(b => b.type === 'mansion')?.hp || 0)} towers=${s.count('cannon')} morale=${Math.round(s.morale)} gold=${Math.round(s.res.gold)} [${marks.join(' ')}]` };
 }

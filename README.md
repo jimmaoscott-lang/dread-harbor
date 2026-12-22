@@ -5,7 +5,7 @@ Runs in the browser with Three.js.
 
 ![Concept render of the island](concept/island.png)
 
-**Status:** Mission 1, "Under New Management", Mission 2, "A Rat in the Rum", and Mission 3, "Smoke Out the Rat", are playable from start to finish.
+**Status:** Mission 1, "Under New Management", Mission 2, "A Rat in the Rum", Mission 3, "Smoke Out the Rat", and Mission 4, "Letters of Marque", are playable from start to finish.
 
 ## Play
 Double-click `index.html` (Chrome or Edge). No install or internet needed.
@@ -18,7 +18,8 @@ Double-click `index.html` (Chrome or Edge). No install or internet needed.
 - `node tests/matrix.mjs v` prints the balance table
 - `node tests/browser.mjs raid` (or `tax`, `pass`) plays the mission in a real browser with mouse and keyboard
 - `npm run test:needs` checks the people panel and the Banana Grove in a real browser
-- `npm run test:mission3` plays Mission 3 in a real browser; `node tests/matrix3.mjs` prints its balance table (`carry` for islands brought through all three missions)
+- `npm run test:mission4` plays Mission 4 in a real browser; `node tests/matrix4.mjs` prints its balance table (`carry` for islands brought through every mission)
+- `npm run test:mission3` plays Mission 3 in a real browser; `node tests/matrix3.mjs` does the same for Mission 3
 - `npm run test:mission2` plays Mission 2 in a real browser, saving, loading and the carried-over island included; `node tests/journey.mjs` plays both missions in a row with simulated players; `node tests/matrix2.mjs` prints its balance table
 
 ## Where things are

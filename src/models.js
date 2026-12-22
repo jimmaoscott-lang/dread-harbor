@@ -173,6 +173,13 @@ export const MODELS = {
   for (let i = 0; i < 6; i++) k.add(new THREE.ConeGeometry(.16, .7, 4), '#c9d6dc', -1.6 + i * .64, 2.45, 4.6); k.lantern(-1.8, 2.7, 1.4, .16);
     return k;
   },
+  cove() { // boathouse on a stone quay, with a skull over the door
+    const k = new Kit(), w = '#5b3a24'; k.box(8.6, 1.5, 8.4, '#7d746b', 0, -.7, 0); k.box(8.2, .15, 8, '#93683c', 0, .8, 0);
+    k.frame(5.4, 3.2, 4.6, '#6d4b3a', -.6, .95, -1.2, '#2e2620'); k.roof(5.4, 4.6, 2.6, '#2f3a44', -.6, 4.15, -1.2, .6, 5, .1); k.box(2, 2.4, .15, '#17110f', -.6, .95, 1.15); k.win(-2.5, 2.3, 1.15); k.win(1.3, 2.3, 1.15);
+    k.add(new THREE.SphereGeometry(.5, 10, 8), '#f1e8d2', -.6, 4.05, 1.35); k.box(.5, .3, .4, '#f1e8d2', -.6, 3.45, 1.4); for (const s of [-.19, .19]) k.add(new THREE.SphereGeometry(.13, 6, 5), '#17110f', -.6 + s, 4.1, 1.78); k.beam(-1.6, 3.2, 1.35, .4, 4.5, 1.35, .1, '#f1e8d2'); k.beam(.4, 3.2, 1.35, -1.6, 4.5, 1.35, .1, '#f1e8d2');
+    k.cyl(.12, .17, 8.5, '#8a5a30', 3.3, .8, -2.6, 7); k.flag(3.3, 8.6, -2.6, 1.4, '#17171d', 2.2); k.beam(3, 1, 2.6, 3, 5, 2.6, .16, w); k.beam(3, 4.9, 2.6, 3, 4.4, 5, .13, w); k.beam(3, 4.4, 4.9, 3, 2.6, 4.9, .04, '#d9c9a0'); k.crate(3, 2, 4.9);
+    k.crate(-3.3, .95, 2.7); k.crate(-2.4, .95, 3.2); k.barrel(-3.4, .95, 1.6); k.barrel(1.6, .95, 3); k.barrel(2.2, .95, 2.4); for (let i = 0; i < 6; i++) k.add(new THREE.DodecahedronGeometry(.17, 0), '#fff', rr(-.3, .4), 1.1, rr(2.6, 3.3), rr(0, 3), 0, 0, 0, k.gold); k.lantern(-1.9, 3.2, 1.5, .2); k.lantern(.7, 3.2, 1.5, .2); return k;
+  },
   watchtower() {
   const k = new Kit(); for (const a of [-1, 1]) for (const b of [-1, 1]) k.beam(a * 2, -.5, b * 2, a * 1.1, 11, b * 1.1, .19, '#6b4529');
   for (let i = 0; i < 4; i++) { const y = i * 2.7 + .3, s = 2 - y * .082, t = 2 - (y + 2.6) * .082; for (const f of [-1, 1]) { k.beam(-s, y, f * s, t, y + 2.6, f * t, .09, '#855a34'); k.beam(f * s, y, s, f * t, y + 2.6, -t, .09, '#855a34'); } }

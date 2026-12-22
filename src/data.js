@@ -11,6 +11,7 @@ export const DEFS = {
   goldmine: { name: 'Gold Mine', cat: 'town', mission: 2, w: 6, d: 6, hp: 380, gold: 140, timber: 40, time: 22, workers: 4, desc: 'Digs gold. Only works on a vein; the richest is up north, by the beach.' },
   distillery: { name: 'Rum Distillery', cat: 'town', w: 12, d: 6, hp: 280, gold: 120, timber: 30, time: 20, workers: 3, desc: 'Turns sugar into rum.' },
   tavern: { name: 'Tavern', cat: 'town', w: 8, d: 8, hp: 280, gold: 100, timber: 30, time: 20, workers: 1, desc: 'Pours rum for morale. Also where rumors start.' },
+  cove: { name: 'Pirate Cove', cat: 'town', mission: 4, w: 8, d: 8, hp: 420, gold: 150, timber: 50, time: 20, desc: 'Home to a captain and crew who go raiding on their own. Must be near the water. One is plenty.' },
   wall: { name: 'Wall', cat: 'war', w: 2, d: 2, hp: 320, gold: 3, timber: 1, time: 3, desc: 'Drag to draw a line. Squads can stand on top.' },
   gate: { name: 'Gate', cat: 'war', w: 6, d: 2, hp: 420, gold: 30, timber: 15, time: 10, desc: 'Lets your people through a wall. Keeps Spain out, for a while.' },
   watchtower: { name: 'Watchtower', cat: 'war', w: 4, d: 4, hp: 200, gold: 40, timber: 25, time: 14, desc: 'Spots attackers early and carries the alarm bell to nearby workers.' },
@@ -73,12 +74,32 @@ export const WAVES3 = [
 ];
 export const TRAPS = { dock: { ships: 4, crew: 18, flank: 0, flankCrew: 0, flankAt: 1, infamy: 100 }, beach: { ships: 0, crew: 0, flank: 4, flankCrew: 18, flankAt: 1, infamy: 100 } };
 export const TRAP_TIME = 100;
+// Mission 4: the crew and the neighbors. haul: what one good raid brings. guard: how well they protect it, 0 to 1. start: how cross they are to begin with. wave: how they fight when they have had enough.
+export const PLUNDER_GOAL = 2500;
+export const NATIONS = {
+  spain: { name: 'Spain', adj: 'Spanish', color: '#c9252b', coat: '#f4e7b0', rival: 'england', start: 40, guard: .9, haul: { gold: 330 }, prize: 'Treasure galleons. Rich, and guarded.', style: 'Storms the harbor with marines.', wave: { ships: 2, crew: 15 } },
+  england: { name: 'England', adj: 'English', color: '#27366b', coat: '#c8372d', rival: 'spain', start: 25, guard: .65, haul: { gold: 170, powder: 20 }, prize: 'Navy supply ships. Gold and gunpowder.', style: 'Many ships, a long bombardment.', wave: { ships: 3, crew: 9 } },
+  france: { name: 'France', adj: 'French', color: '#3f6fb5', coat: '#5b86c9', rival: 'dutch', start: 25, guard: .5, haul: { gold: 110, fruit: 40, timber: 50 }, prize: 'Plantation ships. Bananas, timber, some gold.', style: 'Lands on the west beach, behind you.', wave: { ships: 0, side: 'west', flank: 2, flankCrew: 13 } },
+  dutch: { name: 'The Dutch', adj: 'Dutch', color: '#e07a1f', coat: '#e07a1f', rival: 'france', start: 15, guard: .3, haul: { gold: 80, food: 60, timber: 40 }, prize: 'Fat, slow traders. Easy, but it adds up.', style: 'Hires night raiders for the north beach.', wave: { ships: 0, side: 'north', flank: 2, flankCrew: 11, night: true } },
+};
+export const CREW = {
+  men: 12, min: 6, fit: 75, rest: 12, hand: 6, leg: 13, captain: 80,  // full crew, fewest who will sail, worst ship they will take out, seconds ashore, gold per new hand, seconds to sail out of sight, gold for a new captain
+  worth: { gold: 1, powder: 4, timber: 1, food: 1.2, fruit: 1 },      // for counting plunder
+  bold: [{ name: 'Careful', haul: .65, odds: .12, anger: 9, time: 52 }, { name: 'Bold', haul: 1, odds: 0, anger: 16, time: 62 }, { name: 'Reckless', haul: 1.5, odds: -.16, anger: 27, time: 74 }],
+  gift: 100, giftMore: 90, soothe: 18, trade: 12, cool: .5, grudge: [.4, .6, .8], finalPrep: 90,
+};
+// rogue: how often they ignore your list. luck: how much a haul can vary.
+export const CAPTAINS = {
+  maud: { name: 'Black Maud', who: 'Greedy. Big hauls, but sometimes ignores your list and robs Spain.', haul: 1.25, odds: 0, luck: .2, rogue: .25 },
+  cobb: { name: 'Careful Cobb', who: 'Checks everything twice. Fewer disasters, smaller hauls.', haul: .85, odds: .12, luck: .1, rogue: 0 },
+  finch: { name: 'Lucky Finch', who: 'Could bring back anything. Has.', haul: 1.05, odds: -.04, luck: .7, rogue: 0 },
+};
 export const START2 = { gold: 420, timber: 130, food: 140, fruit: 0, sugar: 0, rum: 6, powder: 10, cannons: 0 };
 // Difficulty. ships: extra warships in Mission 1 and Mission 2. tower: extra gold for each cannon tower you already have. wait: seconds before Spain stops waiting for the gold (Mission 2).
 export const LEVELS = [
-  { name: 'Deckhand', desc: 'Learn the ropes.', crew: 1, ships: [0, 0, 0], hp: 1, hull: 1, tower: 0, wait: 0 },
-  { name: 'Captain', desc: 'Bigger attacks. Spain will not wait.', crew: 1.3, ships: [0, 1, 0], hp: 1.15, hull: 1.35, tower: 25, wait: 330 },
-  { name: 'Dread Pirate', desc: 'They send everyone. Good luck.', crew: 1.6, ships: [1, 1, 1], hp: 1.3, hull: 1.7, tower: 45, wait: 250 },
+  { name: 'Deckhand', desc: 'Learn the ropes.', crew: 1, ships: [0, 0, 0, 0], hp: 1, hull: 1, tower: 0, wait: 0 },
+  { name: 'Captain', desc: 'Bigger attacks. Spain will not wait.', crew: 1.3, ships: [0, 1, 0, 0], hp: 1.15, hull: 1.35, tower: 25, wait: 330 },
+  { name: 'Dread Pirate', desc: 'They send everyone. Good luck.', crew: 1.6, ships: [1, 1, 1, 1], hp: 1.3, hull: 1.7, tower: 45, wait: 250 },
 ];
 // How much a carried-over town scares Spain: bigger attacks for every tower, extra squad and bag of gold you bring.
 export const GROW = { tower: .035, squad: .05, gold: 1 / 12000, max: .9, ship: 1.45 };

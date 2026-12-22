@@ -71,6 +71,17 @@ Starts on the island Mission 2 was won with, or a ready-made town. One faction, 
 - **Attacks:** a night raid on whichever beach is less guarded, then the armada. With the traitor loose it lands on all three sides; with them caught, on one.
 - **Medal:** Elementary, for no wrong guesses.
 
+## Mission 4: Letters of Marque
+Played on the island Mission 3 was won with, or a ready-made town. A bigger island is planned for it.
+- **Pirate Cove:** brings a captain and 12 hands who sail on their own. Three captains: greedy, careful, lucky. The six-squad limit does not change.
+- **Orders:** how bold, who to rob, stay or go, and which squads to lend. Lent squads mean better hauls and odds, and are not home if a fleet comes.
+- **Neighbors:** Spain, England, France and the Dutch each have a temper from 0 to 100. Robbing one raises it and slightly pleases their rival. Calm ones trade; at 55 they demand gold; at 80 they attack. Gifts help, and cost more each time.
+- **Fleets:** Spain storms the harbor, England brings many ships, France lands in the west, the Dutch come at night in the north.
+- **Goal:** 2,500 gold in plunder. At half way the angriest neighbor attacks whatever you do. At the end the two or three angriest come together.
+
+## Still to come
+Agreed order: a bigger island for Mission 4; Mission 5, The Silver Fleet (one huge heist, then the revenge); Mission 6, Pirate King (rival pirates); Mission 7, The Last Armada (neighbors you treated well fight beside you); free play. The Cove may also become an option in Missions 2 and 3.
+
 Games save on their own, in the browser, every 15 seconds and when you leave.
 
 ## Levels

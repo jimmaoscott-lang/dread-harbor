@@ -7,6 +7,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { H, groundY, VX, VZ, fbm, hash, ss, lerp, clamp, roadDist, fertile, TREES, PALMS, VEINS, MANSION, CS, LAND, CH, cellX, cellZ } from './terrain.js';
+import { NATIONS } from './data.js';
 import { MODELS, Kit, MAT, MAT1, GOLD, GLOW, ship, palm, tree, cane, bananaTree } from './models.js';
 import { DEFS, PEOPLE, SIZE, WALL_TOP } from './data.js';
 
@@ -180,7 +181,7 @@ export class View {
   inst(name, m, color) { const I = this.P[name]; if (I.count >= I.instanceMatrix.count) return; I.setMatrixAt(I.count, m); if (color) I.setColorAt(I.count, this.tmp.col.set(color)); I.count++; }
   joint(base, x, y, z, rx, rz = 0) { const T = this.tmp; T.b.makeRotationFromEuler(T.e.set(rx, 0, rz)); T.b.setPosition(x, y, z); return T.c.multiplyMatrices(base, T.b); }
   person(kind, u, x, y, z, yaw, fall = 0) {
-    const T = this.tmp, L = LOOK[kind], shirt = L[0][(u.look || 0) % L[0].length], S = PEOPLE, walk = u.walk && !fall, ph = this.time * (kind === 'villager' ? 9 : 11) + u.id * 1.7, sw = walk ? Math.sin(ph) : 0;
+    const T = this.tmp, L = LOOK[kind], shirt = u.nat && u.nat !== 'spain' ? NATIONS[u.nat].coat : L[0][(u.look || 0) % L[0].length], S = PEOPLE, walk = u.walk && !fall, ph = this.time * (kind === 'villager' ? 9 : 11) + u.id * 1.7, sw = walk ? Math.sin(ph) : 0;
     T.q.setFromEuler(T.e.set(-fall * 1.5, yaw, 0, 'YXZ')); T.a.compose(T.v.set(x, y + (walk ? Math.abs(Math.cos(ph)) * .06 : 0) + fall * .15, z), T.q, T.s.setScalar(S)); const B = T.a;
     this.inst('torso', B, shirt); this.inst('head', B); this.inst(L[1], B);
     this.inst('leg', this.joint(B, .09, .38, 0, sw * .75)); this.inst('leg', this.joint(B, -.09, .38, 0, -sw * .75));
@@ -232,7 +233,7 @@ export class View {
     const add = (k, x, y, z, ry, s = 1) => { const g = k.group(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); this.scene.add(g); return g; };
     add(MODELS.dock(), 2, 1.35, 27, 0); this.pirate = add(ship({}), 17, 0, 43.5, -.62); this.sloop = add(ship({ L: 9, W: 2.8, hull: '#8a5a34', band: '#4fa79c', sail: '#f3e3c0', flag: '#c02336', masts: 1 }), -12, 0, 43, 2.5);
     this.spanish = ship({ hull: '#4a3530', band: '#e8dcc0', sail: '#f7ecd6', flag: '#c9252b' }); this.boatKit = MODELS.rowboat(); this.rubbleKit = MODELS.rubble(); this.scaffoldKit = MODELS.scaffold();
-    this.merchant = add(this.spanish, -6, 0, 78, 1.35, .95); this.merchant.visible = false; this.beached = [];
+    this.fleet = {}; this.merchant = add(this.spanish, -6, 0, 78, 1.35, .95); this.merchant.visible = false; this.beached = [];
     this.wallM = new THREE.InstancedMesh(MODELS.wall().geometry(), MAT1, 700); this.wallM.count = 0; this.wallM.castShadow = this.wallM.receiveShadow = true; this.wallM.frustumCulled = false; this.wallM.setColorAt(0, new THREE.Color('#fff')); this.scene.add(this.wallM);
     // little lives: stalls, washing lines, carts
     const k = new Kit(), at = (x, z, f) => { const y = H(x, z); f((w, h, d, c, a = 0, b = 0, e = 0, ...r) => k.box(w * 1.3, h * 1.3, d * 1.3, c, x + a * 1.3, y + b * 1.3, z + e * 1.3, ...r), x, y, z); };
@@ -355,11 +356,14 @@ export class View {
     let n = 0; if (sel) for (const s of sel) if (s.fallback && n < 9) { const g = this.flags[n++]; g.visible = true; g.position.set(s.fallback.x, groundY(s.fallback.x, s.fallback.z), s.fallback.z); } while (n < 9) this.flags[n++].visible = false;
   }
   syncShips(sim, a, dt) {
+    // our own ship: at the dock, or off on business
+    const c = sim.crew, P = this.pirate; if (c) { const x = lerp(c.px, c.x, a), z = lerp(c.pz, c.z, a), out = c.state === 'out', far = out && Math.hypot(c.x - 118, c.z - 150) < 3; P.visible = !far; let d = (out ? c.yaw - Math.PI / 2 : -.62) - P.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); P.rotation.y += d * Math.min(1, dt * (out ? 2 : 1)); P.position.set(x, Math.sin(this.time * .9) * .12, z); P.rotation.z = Math.sin(this.time * .7) * (out ? .035 : .015); if (c.hull < 60 && Math.random() < dt * 3) this.puff(x, 4, z, { life: 2.4, r0: .8, r1: 3, vy: 2.2, color: '#4a4345' }); }
+    else { P.visible = true; P.position.set(17, 0, 43.5); P.rotation.y = -.62; }
     const live = new Set();
-    for (const s of sim.ships) { live.add(s.id); let g = this.shipM.get(s.id); if (!g) { g = this.spanish.group(); g.scale.setScalar(1.15); g.rotation.y = s.yaw - Math.PI / 2; this.scene.add(g); this.shipM.set(s.id, g); }
+    for (const s of sim.ships) { live.add(s.id); let g = this.shipM.get(s.id); if (!g) { g = (!s.nat || s.nat === 'spain' ? this.spanish : this.fleet[s.nat] ||= ship({ hull: { england: '#5a3a22', france: '#38465a', dutch: '#6b4a2a' }[s.nat], band: { england: '#e8c34a', france: '#e9eef5', dutch: '#e07a1f' }[s.nat], sail: '#f4efe2', flag: NATIONS[s.nat].color, skull: false })).group(); g.scale.setScalar(1.15); g.rotation.y = s.yaw - Math.PI / 2; this.scene.add(g); this.shipM.set(s.id, g); }
       const sink = s.hp <= 0 ? s.sink : 0; g.position.set(lerp(s.px, s.x, a), Math.sin(this.time + s.id) * .15 - sink * 1.1, lerp(s.pz, s.z, a)); const want = s.state === 'bombard' ? s.yaw : s.yaw - Math.PI / 2; let d = want - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * Math.min(1, dt * .8); g.rotation.z = Math.sin(this.time * .7 + s.id) * .025 + sink * .07; g.rotation.x = sink * .05; if (s.hp > 0 && s.hp < s.max * .6 && Math.random() < dt * 5) this.puff(s.x, 4, s.z, { life: 2.6, r0: 1, r1: 4, vy: 2.4, color: '#3a3335' }); }
     for (const [id, g] of this.shipM) if (!live.has(id)) { this.scene.remove(g); this.shipM.delete(id); }
-    const bl = new Set(); for (const b of sim.boats) { bl.add(b.id); let g = this.boatM.get(b.id); if (!g) { g = this.boatKit.group(); g.scale.setScalar(1.6); this.scene.add(g); this.boatM.set(b.id, g); } const x = lerp(b.px, b.x, a), z = lerp(b.pz, b.z, a); g.position.set(x, .1 + Math.sin(this.time * 2 + b.id) * .1, z); g.rotation.y = b.yaw; b.crew.forEach((k, i) => { const t = (i - (b.crew.length - 1) / 2) * 1; this.person(k, { id: i }, x + Math.sin(b.yaw) * t, .35, z + Math.cos(b.yaw) * t, b.yaw); }); }
+    const bl = new Set(); for (const b of sim.boats) { bl.add(b.id); let g = this.boatM.get(b.id); if (!g) { g = this.boatKit.group(); g.scale.setScalar(1.6); this.scene.add(g); this.boatM.set(b.id, g); } const x = lerp(b.px, b.x, a), z = lerp(b.pz, b.z, a); g.position.set(x, .1 + Math.sin(this.time * 2 + b.id) * .1, z); g.rotation.y = b.yaw; b.crew.forEach((k, i) => { const t = (i - (b.crew.length - 1) / 2) * 1; this.person(k, { id: i, nat: b.nat }, x + Math.sin(b.yaw) * t, .35, z + Math.cos(b.yaw) * t, b.yaw); }); }
     for (const [id, g] of this.boatM) if (!bl.has(id)) { this.scene.remove(g); this.boatM.delete(id); }
   }
   ghost(spec) { // spec: null or { type, x, z, rot, ok, cells:[{c, ok}], y }
